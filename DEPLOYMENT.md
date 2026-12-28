@@ -23,3 +23,9 @@ Production databases and secret configuration remain covered by the separate ser
 The former live `.git` metadata is retained under `/home/ubuntu/has-station-backups/` for recovery, rather than being used as the deployment mechanism. No GitHub Actions deployment is configured by this workflow.
 
 Recharge printing requires libreoffice-calc and fonts-liberation; PDF verification uses poppler-utils. Populated Excel worksheets are converted directly to Letter PDF in private temporary directories, removed after conversion.
+
+## App Store review account
+
+Apple's reviewers sign in to the iPhone app with one account that opens a sample station (LAX / XX) and never the real data. `server/review-proxy.js` passes every request carrying that account's token to a second process, `has-review` (`server/review-sandbox.js`, 127.0.0.1:3001), which has its own database in `/var/lib/has-station-review`, no mail, push or Discord keys, and is wiped and filled again every day at 10:00 UTC.
+
+The feature is off until `/etc/has-station/review-account.json` (`{"email": "...", "uid": "..."}`, readable by the service user only) exists. Setup: create the user in Firebase Authentication with a verified email, write that file, then `pm2 start ecosystem.config.cjs --only has-review`, `pm2 save` and restart `has-station`. To end it, disable the user in Firebase, delete the file, `pm2 delete has-review` and restart `has-station`.

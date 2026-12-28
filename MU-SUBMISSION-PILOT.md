@@ -1,27 +1,25 @@
-# LAX/MU submission pilot
+# Report submission
 
-Only the LAX/MU report workspace exposes this pilot. APIs independently check the existing selected-account assignment and DA/WWH/RH permissions; SFO/MU, LAX/SQ and every other workspace receive 403. Finance remains owner-only and cannot submit reports.
+How weekly WWH, weekly DA and monthly Rechargeable Hours (RH) reports are sent to Finance. This started as a LAX/MU pilot and now runs for every station account except HQ. Code: `migration-runtime/has/server/muReportSubmission.js`; tests: `test/mu-submission-pilot.test.js`.
 
-## User flow
+## Current rules
 
-- WWH: each active native Week cell has a gray/green check. Checking schedules a server-side 30-minute countdown. Unchecking during the countdown cancels it. Repeated checks never reset the deadline.
-- DA: date checks confirm one day. Only when every date in the native WWH period is checked does that week's 30-minute countdown begin. Unchecking any date cancels that week; the dashboard can also cancel the whole week's confirmation. Required DA fields and the shared daily flight count are checked; enter a flight count of 0 to confirm a no-flight day.
-- RH: Monthly Submit schedules the same cancellable 30-minute countdown. A zero-charge month can be explicitly submitted.
-- At expiry, the server prepares a full native monthly snapshot and XLSX, checks revisions again, then atomically archives a Finance version and locks that period's submission checks. Each WWH/DA week and RH month can submit only once.
-- Report contents stay editable after submission. Subsequent weekly snapshots are cumulative and include saved corrections to earlier periods. Archived snapshots/files and old reviews never change.
+- Sending is immediate. There is no countdown (`delayMs` is 0; tests still set a delay to check cancelling).
+- WWH is sent per week and RH per month. DA is sent when every date in the week is confirmed.
+- Missing fields do not block sending.
+- A sent report can be withdrawn by unchecking it, until Finance has reviewed it. After review its submission is locked.
+- Report contents stay editable. A saved edit cancels anything still waiting to be sent and clears the DA dates of weeks that were not sent.
+- When Finance requests a revision, sending again creates a new version. Archived versions and files never change.
+- Access follows the selected account and the WWH, DA and RH permissions. By default Business Managers and above have them; Agents, Leads and Supervisors do not. LAX/OPS and LAX/CBS have no DA and no RH submission of their own.
 
-The report page dashboard shows native week ranges, WWH/DA/RH checks, unchecked date counts, missing fields, countdowns and submission results. RH appears in the final week column. Incomplete data prevents arming the relevant check and is checked again at the deadline. A validation failure shows Needs attention; correct the data and re-arm a fresh countdown. Temporary export or revision conflicts retry without reopening the expired cancellation window.
+## The web page
 
-## Persistence and recovery
+The report page has a Submission dashboard with send buttons for each week's WWH and DA and the month's RH, sent and revision status, and attachments. On screens up to 760px wide it opens from the Submission tab. The same buttons appear beside each WWH week and DA date, and as Monthly Submit on the RH page. LAX/OPS and LAX/CBS send RH separately for each account. These controls were removed between 2026-11-25 and 2026-12-04 and restored on 2026-12-24.
 
-Three additive tables in the existing backed-up operational SQLite database store DA marks (`mu_submission_marks`), period jobs (`mu_submission_jobs`) and append-only actions (`mu_submission_events`). Operational report records are not altered by this migration. The worker survives closed tabs and resumes interrupted jobs after process restart. Finance archive insertion and job completion share one SQLite transaction, preventing duplicate archives on restart.
+The Finance portal (`/finance` and `/finance-api`) was retired on 2026-11-25 and still returns 404. Sent reports are stored, but no page lets Finance open, review or return them. Keep emailing reports, as the dashboard says, until that is settled.
 
-Checks use optimistic action revisions to protect simultaneous editors. Countdown time is anchored to the server. Live metadata updates only the dashboard/checks; the one-second timer changes countdown labels, not the report grid.
+## Storage and recovery
 
-Snapshots record the intended native `reportingPeriod` (month/week/from/to/label). Finance's weekly report list and received-week colours use this explicit period even for a late submission. Legacy submissions without period metadata retain their submission-date fallback in Los Angeles time.
+Each account has its own tables: `<account>_submission_marks` (DA dates), `_jobs` (one per report and period), `_events` (append-only log), `_settings` and `_confirmations`. LAX/MU uses the prefix `mu`.
 
-## Validation
-
-Automated checks use isolated databases and an advanced clock, never real report submissions. Coverage includes WWH cancellation/deadline, DA per-day completion and cancellation, zero RH, repeated actions, source edits entering later cumulative versions, restarted processing, transient retry locks, permission/assignment denial, and report UI checks remaining locked while inputs stay editable. Existing Finance/DA/PBB/WCHR regressions are included.
-
-Browser screenshot review is unavailable while local browser use is disabled in Work settings. Production verification is limited to migration-on-copy, real-data read checks, source/asset checks, authentication denial and service readiness. Production marks/jobs are left empty until users act.
+Jobs survive a restart. Archiving the Finance version and finishing the job share one SQLite transaction, so a restart cannot send twice. A failed export or a report that changed during export is retried after 5 seconds. Every action carries a revision number, so two people cannot overwrite each other.

@@ -33,7 +33,7 @@
    for(const option of group.children){
     const button=document.createElement('button');button.type='button';button.dataset.reportCategory=option.value;button.title=option.textContent;
     const icon=document.createElement('span');icon.className='art-icon icon-'+(['da','wwh','rechargeable'].includes(option.value)?'report':'request');icon.setAttribute('aria-hidden','true');
-    const label=document.createElement('span');label.textContent=({da:'DA',wwh:'WWH',rechargeable:'RECHARGE',terrific:'Terrific Ten',expense:'expense',investigation:'Incident Report'})[option.value]||option.textContent;button.append(icon,label);
+    const label=document.createElement('span');label.textContent=({da:'DA',wwh:'WWH',rechargeable:'RECHARGE',terrific:'Terrific Ten',expense:'expense',investigation:'Incident Report'})[option.value]||option.textContent;const full={da:'Daily Flight Activity',wwh:'Weekly Worked Hours',rechargeable:'Rechargeable Hours'}[option.value];if(full){const note=document.createElement('small');note.textContent=full;label.append(note);}button.append(icon,label);
     button.onclick=()=>{if(busy||$('report-kind').value===option.value)return;$('report-kind').value=option.value;void load();};
     // Split DA (e.g. LHG): one button per airline report.
     if(option.value==='da'&&daParts?.length){for(const part of daParts){const item=button.cloneNode(true);item.dataset.daPart=part;item.title='DA · '+part;item.lastChild.textContent='DA · '+part;item.onclick=()=>{if(busy||$('report-kind').value==='da'&&window.hasDaPart===part)return;window.hasDaPart=part;setDaScope();$('report-kind').value='da';void load();};nav.append(item);}continue;}

@@ -14,7 +14,8 @@ trap 'cd / && rm -rf -- "$checkout"' EXIT
 git clone --branch main --single-branch --quiet "$remote" "$checkout"
 cd "$checkout"
 # This is a newly created isolated checkout, never the live service directory.
-git rm -r --quiet --ignore-unmatch .
+# The iPhone app and its cloud build live only on GitHub, not on the server.
+git rm -r --quiet --ignore-unmatch -- . ':(exclude)mobile' ':(exclude).github'
 tar -xzf "$archive" -C "$checkout"
 git add --all
 if git diff --cached --quiet; then

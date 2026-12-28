@@ -6,20 +6,20 @@
   const avatar=/^(?:data:image\/(?:png|jpeg|webp);base64,|https:\/\/|\/(?!\/))/.test(p.avatar||'')?p.avatar:'';
   return `<span class="request-person-chip"><span class="request-person-avatar" aria-hidden="true">${escape(initials)}${avatar?`<img src="${escape(avatar)}" alt="" loading="lazy">`:''}</span><span>${escape(name)}</span></span>`;
  };
- const icon=(state,stage='review')=>{const asset=state==='complete'?'sign-v2':state==='rejected'?'info-v1':stage==='submit'?'request-v3':stage==='complete'?'sign-v2':'checklist-v1';return `<span class="oa-dot" aria-hidden="true"><img src="/assets/home-icon-${asset}.webp" alt=""></span>`;};
+ const icon=(state,stage='review')=>{const asset=state==='complete'?'sign':state==='rejected'?'info':stage==='submit'?'request':stage==='complete'?'sign':'checklist';return `<span class="oa-dot" aria-hidden="true"><img src="/assets/icons/${asset}.svg" alt=""></span>`;};
  const action=value=>({submit:'Submitted',approve:'Approved',complete:'Completed',reject:'Rejected',transfer:'Transferred',return:'Returned for revision',recall:'Review recalled',revision:'Revised'}[value]||value||'—');
 
  function layout(host,{role='System Admin',status='Pending approval',submittedAt,onRefresh}={}){
   const track=host.querySelector('.oa-track');if(!track)return;
   const current=document.createElement('section');current.className='current-approval';current.setAttribute('aria-label','Your Review');
   const time=submittedAt?new Date(submittedAt).toLocaleString('en-US',{timeZone:'America/Los_Angeles',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})+' PT':'—';
-  current.innerHTML=`<header class="current-approval-heading"><img src="/assets/home-icon-request-v3.webp" alt=""><div><h3>Your Review</h3><p>Review and approve this request</p></div></header><div class="current-approval-body"><div class="current-approval-actions"></div></div>`;
+  current.innerHTML=`<header class="current-approval-heading"><img src="/assets/icons/request.svg" alt=""><div><h3>Your Review</h3><p>Review and approve this request</p></div></header><div class="current-approval-body"><div class="current-approval-actions"></div></div>`;
   const actions=current.querySelector('.current-approval-actions');
   const controls=[...track.querySelectorAll('.request-review-controls')];controls.forEach(control=>actions.append(control));
   if(!controls.length){const note=document.createElement('p');note.className='current-approval-message';note.textContent=status==='Not submitted'?'Submit the request to start its approval flow.':status==='Completed'?'This request is complete.':status==='Rejected'?'This request was rejected.':status==='Approved'?'This request has been approved.':status==='Awaiting completion'?'Awaiting requester completion. It will complete automatically 7 days after approval.':'Awaiting '+role+' · '+status;actions.append(note);}
   const title=host.querySelector(':scope > .profile-panel-title'),refresh=title?.querySelector('button');title?.remove();host.querySelector(':scope > .oa-subtitle')?.remove();
   for(const toolbar of [...host.querySelectorAll(':scope > .request-node-toolbar,:scope > .request-route-editor-host')])current.append(toolbar);
-  const timeline=document.createElement('section');timeline.className='request-timeline';timeline.setAttribute('aria-label','Request Timeline');timeline.innerHTML='<header class="request-timeline-heading"><img src="/assets/home-icon-checklist-v1.webp" alt=""><h3>Request Timeline</h3><p>Track the approval flow for this request</p></header>';
+  const timeline=document.createElement('section');timeline.className='request-timeline';timeline.setAttribute('aria-label','Request Timeline');timeline.innerHTML='<header class="request-timeline-heading"><img src="/assets/icons/checklist.svg" alt=""><h3>Request Timeline</h3><p>Track the approval flow for this request</p></header>';
   const refreshButton=refresh||(onRefresh?document.createElement('button'):null);
   if(refreshButton){
    refreshButton.type='button';refreshButton.classList.remove('profile-text-button');refreshButton.classList.add('timeline-refresh');refreshButton.setAttribute('aria-label','Refresh status');refreshButton.title='Refresh status';refreshButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6.1 7a7 7 0 0 1 11.6-1L20 9M4 15l2.3 3A7 7 0 0 0 17.9 17"/></svg>';

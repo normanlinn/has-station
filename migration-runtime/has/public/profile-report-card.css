@@ -7,9 +7,9 @@
 .profile-report-panel .home-report-links{display:grid;gap:3px}
 .profile-report-panel .home-report-links>a{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid #c4d8f04d;text-decoration:none}
 .profile-report-panel .art-icon{display:block;flex:none;width:36px;height:36px;background-size:contain;background-position:center;background-repeat:no-repeat}
-.profile-report-panel .icon-report{background-image:url('/has/assets/home-icon-report-v2.webp')}
-.profile-report-panel .icon-schedule{background-image:url('/has/assets/home-icon-calendar-v2.webp')}
-.profile-report-panel .icon-request{background-image:url('/has/assets/home-icon-request-v3.webp')}
+.profile-report-panel .icon-report{background-image:url('/has/assets/icons/report.svg')}
+.profile-report-panel .icon-schedule{background-image:url('/has/assets/icons/calendar.svg')}
+.profile-report-panel .icon-request{background-image:url('/has/assets/icons/request.svg')}
 .profile-report-panel .home-report-links>a>span:nth-child(2){display:grid;gap:5px;flex:1;min-width:0}
 .profile-report-panel strong{font-size:12px;font-weight:600;color:#294f80;overflow-wrap:anywhere}
 .profile-report-panel small{font-size:10px;color:#889ebc}

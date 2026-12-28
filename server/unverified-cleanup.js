@@ -1,8 +1,10 @@
 // Login accounts that are never verified are removed after 14 days.
 // Day 12: warning email with a fresh setup link. Day 14 (and at least 2 days after the warning):
-// the Firebase login is deleted, the employee profile is kept, and the person plus the requester
-// (or the administrator who created the account) are told. Accounts that have ever signed in,
+// the Firebase login and the employee profile are deleted, so the person can simply be requested again,
+// and the person plus the requester (or the administrator who created the account) are told. Accounts that have ever signed in,
 // have a passkey, are disabled, use another provider, or belong to an administrator are never touched.
+import {createRequire} from 'node:module';
+const {deleteProfileRecords,prepareDeletion}=createRequire(import.meta.url)('../migration-runtime/has/server/employeeDeletion.js');
 const DAY=86400000;
 const normal=value=>String(value||'').trim().toLowerCase();
 
@@ -97,8 +99,25 @@ export function createUnverifiedCleanup({db,firebase,removeLogin,sendWarning,sen
  return {run,close(){closed=true;clearInterval(timer);clearTimeout(first);}};
 }
 
-// Deletes the Firebase login and its local links but keeps the employee profile (its login email is cleared
-// so a new account can be created for it later in Processing).
+// Deletes the profile that belonged only to a removed login. It stays when the person is disabled, or has
+// another login or login email. Returns whether it was deleted.
+export function deleteUnverifiedProfile({db,uid,email,employeeId}){
+ const exists=table=>!!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(table);
+ if(!employeeId||!exists('pbb_employees'))return false;
+ const {employees}=JSON.parse(db.prepare('SELECT data FROM pbb_employees WHERE singleton=1').get().data),found=employees.find(p=>p.id===employeeId),person=found?.mergedInto?employees.find(p=>p.id===found.mergedInto):found;
+ if(!person||person.accountDisabled||person.accountStatusPending)return false;
+ const profiles=employees.filter(p=>p.id===person.id||p.mergedInto===person.id),profileIds=new Set(profiles.map(p=>p.id));
+ if(profiles.some(p=>[p.loginId,p.username].some(value=>normal(value)&&normal(value)!==normal(email))))return false;
+ if(exists('employee_accounts')&&db.prepare('SELECT uid,employee_id FROM employee_accounts').all().some(link=>link.uid!==uid&&profileIds.has(link.employee_id)))return false;
+ const manager=exists('employee_reporting')&&db.prepare('SELECT manager_id FROM employee_reporting WHERE employee_id=?').get(person.id)?.manager_id||person.reportsTo||'';
+ const parent=!profileIds.has(manager)&&employees.some(p=>p.id===manager&&!p.mergedInto)?manager:'';
+ prepareDeletion(db);
+ deleteProfileRecords(db,{id:person.id,profileIds,uids:[uid],parent,actor:'unverified-cleanup'});
+ return true;
+}
+
+// Deletes the Firebase login, its local links and the employee profile. A profile that has to stay (see
+// above) only loses this login email, so a new account can be created for it later in Processing.
 export function createLoginRemover({db,directory,deleteLoginCredentials,onChange=()=>{}}){
  const exists=table=>!!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(table);
  return async(uid,email)=>{
@@ -107,6 +126,7 @@ export function createLoginRemover({db,directory,deleteLoginCredentials,onChange
   await deleteLoginCredentials(uid,'unverified-cleanup');
   db.transaction(()=>{
    const link=exists('employee_accounts')&&db.prepare('SELECT employee_id FROM employee_accounts WHERE uid=?').get(uid);
+   if(link&&deleteUnverifiedProfile({db,uid,email,employeeId:link.employee_id}))return;
    if(link&&exists('pbb_employees')){
     const data=JSON.parse(db.prepare('SELECT data FROM pbb_employees WHERE singleton=1').get().data);let changed=false;
     data.employees=data.employees.map(p=>{if(p.id!==link.employee_id)return p;const next={...p};for(const key of ['loginId','username'])if(normal(next[key])===email){next[key]='';changed=true;}return next;});

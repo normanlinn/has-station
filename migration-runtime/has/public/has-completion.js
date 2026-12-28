@@ -1,21 +1,8 @@
 (()=>{
  const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const portraits={waiting:['wait-man','wait-woman','wait-asian-man'],ready:['ready-woman','complete-man','ready-asian-woman'],signed:['signed-woman','complete-man','signed-asian-woman'],complete:['complete-man','signed-woman','complete-asian-man']};
- const chosen=new Map(),last=new Map();
- // Choose once per visit/run/status so live updates cannot flicker between employees.
- window.hasEmployeeStatusArt=(status,run='')=>{
-  const options=portraits[status];if(!Array.isArray(options))return '';
-  const key=JSON.stringify([status,run]);
-  if(!chosen.has(key)){
-   const storageKey='has-pbb-portrait-v1:'+status;
-   let previous=last.get(status);
-   try{const saved=sessionStorage.getItem(storageKey);if(saved!==null&&/^\d+$/.test(saved))previous=Number(saved);}catch{}
-   const next=Number.isInteger(previous)?(previous+1)%options.length:Math.floor(Math.random()*options.length);
-   last.set(status,next);chosen.set(key,options[next]);
-   try{sessionStorage.setItem(storageKey,String(next));}catch{}
-  }
-  return `<div class="has-employee-art" aria-hidden="true"><img src="/assets/pbb/staff/${chosen.get(key)}-v1.webp" alt="" width="600" height="600" decoding="async"></div>`;
+ const notice={sent:'Sent',failed:'Failed'};
+ window.hasChecklistComplete=r=>{
+  const discord=r.station==='LAX'&&r.account==='MU'&&r.discordDelivery;
+  return `<section class="jb-card jb-finished" aria-labelledby="checklist-complete-title"><span class="jb-seal"><svg class="jb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><h2 id="checklist-complete-title">Checklist completed</h2><p>Both operators signed. Both signatures are included in the PDF.</p><dl><div><dt>Flight</dt><dd>${escape(r.flightNo)} · ${escape(r.date)}</dd></div><div><dt>Gate and bridge</dt><dd>${escape(r.gate)} · ${escape(r.bridge)}</dd></div>${['driver','spotter'].map(role=>`<div><dt>${role==='driver'?'PBB Driver':'Spotter'}</dt><dd>${escape(r.signatures[role].name)}<small>EID ${escape(r.signatures[role].eid||'—')}</small></dd></div>`).join('')}${discord?`<div><dt>Discord notification</dt><dd class="${discord.status==='failed'?'is-failed':''}">${notice[discord.status]||'Sending…'}</dd></div>`:''}</dl>${r.delivery.status==='failed'?`<p class="jb-notice is-bad" role="status">${escape(r.delivery.error||'PDF generation failed. Please retry.')}</p>`:''}<div class="jb-actions"><button id="back" class="jb-main" type="button">New checklist</button><button id="download-pdf" class="jb-quiet" type="button">Download PDF</button>${r.delivery.status==='failed'||discord&&discord.status==='failed'?'<button id="retry" class="jb-quiet" type="button">Retry PDF / notification</button>':''}<p id="has-download-status" role="status" aria-live="polite"></p></div></section>`;
  };
- window.resetHasEmployeeStatusArt=()=>chosen.clear();
- window.hasChecklistComplete=r=>`<section class="has-checklist-complete" aria-labelledby="checklist-complete-title">${window.hasEmployeeStatusArt('complete',r.id+':'+(r.resetToken||''))}<h2 id="checklist-complete-title">Checklist completed!<br><span>Both operators signed</span></h2><p class="has-final-flight">${escape(r.flightNo)} · ${escape(r.date)} · Gate ${escape(r.gate)} · ${escape(r.bridge)}</p><p class="has-final-subtitle">Both signatures are included in the PDF.</p><dl class="has-final-details">${['driver','spotter'].map(role=>`<div><dt>${role==='driver'?'PBB Driver':'Spotter'}</dt><dd>✓ ${escape(r.signatures[role].name)} · EID ${escape(r.signatures[role].eid||'—')}</dd></div>`).join('')}${r.station==='LAX'&&r.account==='MU'&&r.discordDelivery?`<div><dt>Discord notification</dt><dd class="${r.discordDelivery.status==='sent'?'is-sent':r.discordDelivery.status==='failed'?'is-failed':''}">${r.discordDelivery.status==='sent'?'✓ Sent':r.discordDelivery.status==='failed'?'Failed':'Sending…'}</dd></div>`:''}</dl>${r.delivery.status==='failed'?`<p class="has-final-error" role="status">${escape(r.delivery.error||'PDF generation failed. Please retry.')}</p>`:''}<div class="has-final-actions">${r.delivery.status==='failed'||r.station==='LAX'&&r.account==='MU'&&r.discordDelivery?.status==='failed'?'<button id="retry" type="button">Retry PDF / notification</button>':''}<button id="download-pdf" type="button">↓ Download</button></div><p id="has-download-status" role="status" aria-live="polite"></p><button id="back" class="has-final-new" type="button">+ New checklist</button></section>`;
 })();

@@ -4,19 +4,19 @@
 <head data-public-page>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#eaf2ff">
   <title>Employee Privacy Notice · HAS-Station</title>
-  <link rel="icon" type="image/png" href="/assets/station-icons/has-station-fullbleed-v3-32.png">
+  <link rel="icon" type="image/png" href="/assets/station-icons/has-station-rounded-v5-32.png">
   <link rel="stylesheet" href="/privacy.css?v=20261207-privacy-v1">
-<link rel="stylesheet" href="/app-theme.css?v=20261224-app-style10"></head>
+<link rel="stylesheet" href="/app-theme.css?v=20261229-dev1"></head>
 <body class="app-waves">
-  <header class="page-header"><a href="/has-login.html" aria-label="Back to sign in"><img src="/assets/home-hallmark-transparent-v1.png" alt="Hallmark Aviation Services"></a><span>EMPLOYEE PORTAL</span></header>
+  <header class="page-header"><a href="/has-login.html" aria-label="Back to sign in"><img src="/assets/home-hallmark-transparent-v1.png" alt="HAS-Station"></a><span>EMPLOYEE PORTAL</span></header>
   <main>
     <a class="back-link" href="/has-login.html"><span aria-hidden="true">←</span> Back to sign in</a>
     <article class="notice">
       <span class="eyebrow">PRIVACY</span>
       <h1>Employee Privacy Notice</h1>
-      <p class="effective">Effective date: December 7, 2026</p>
+      <p class="effective">Effective date: December 27, 2026</p>
 
-      <p>Hallmark Aviation Services, L.P. ("Hallmark", "we", "us") operates HAS-Station, the employee portal at has-station.com. This notice explains what personal information the portal collects about employees and other authorized users, why we collect it, who we share it with, how long we keep it, and the choices and rights you have. It is our notice at collection and our privacy policy for the portal.</p>
+      <p>HAS-Station ("we", "us") operates the employee portal at has-station.com and in the HAS-Station iPhone app (together, the "portal"). This notice explains what personal information the portal collects about employees and other authorized users, why we collect it, who we share it with, how long we keep it, and the choices and rights you have. It is our notice at collection and our privacy policy for the portal.</p>
 
       <nav class="toc" aria-label="Contents"><ol>
         <li><a href="#collect">Information we collect</a></li>
@@ -35,9 +35,11 @@
         <tbody>
           <tr><td>Identifiers and contact details</td><td>Name, work or personal email address, username, employee ID (EID), phone number when a form asks for it</td><td>You and your employer's records</td></tr>
           <tr><td>Employment information</td><td>Station, account (airline) assignment, position, department, manager, portal role and permissions, account status</td><td>Your employer's records</td></tr>
-          <tr><td>Account sign-in information <em>(sensitive personal information)</em></td><td>Login email together with your password, passkeys (we store only the public key and a device name you choose), one-time email codes (stored only as a hash, for a few minutes)</td><td>You</td></tr>
+          <tr><td>Account sign-in information <em>(sensitive personal information)</em></td><td>Login email together with your password, passkeys and the Face ID sign-in of the iPhone app (we store only the public key and a device name), one-time email codes (stored only as a hash, for a few minutes)</td><td>You</td></tr>
           <tr><td>Security and activity records</td><td>Sign-in and sign-out times, session records, security-relevant changes, and the IP address and browser details in our server logs</td><td>Collected automatically when you use the portal</td></tr>
           <tr><td>Work records</td><td>Operational forms, checklists and reports, attendance and approval requests, expense reports, and the electronic signatures you add to them</td><td>You and your co-workers</td></tr>
+          <tr><td>Photos</td><td>A profile photo, if you add one, and photos you attach to a jet bridge (PBB) checklist to show a problem. The iPhone app uses the camera, or a photo you pick, only when you choose to add one of these.</td><td>You and your co-workers</td></tr>
+          <tr><td>Notification information</td><td>The push address (token) of your browser or iPhone and the kind of device, if you turn on notifications</td><td>Your device</td></tr>
           <tr><td>Support requests</td><td>The details you enter on the <a href="/cant-login">Can't Login</a> page: contact email, name, station, account, EID and your description of the problem</td><td>You</td></tr>
         </tbody>
       </table></div>
@@ -48,6 +50,8 @@
         <li>To create and run your portal account and verify that it is you when you sign in.</li>
         <li>To keep accounts and the portal secure, detect and investigate misuse, and respond to security incidents.</li>
         <li>To carry out station operations and employment administration, such as reports, approvals, attendance and expenses.</li>
+        <li>To show your profile photo to co-workers in the portal, and to document jet bridge problems.</li>
+        <li>To send you the notifications you turned on, such as approvals and unsigned checklists.</li>
         <li>To answer your support and account recovery requests.</li>
         <li>To meet our legal obligations and to establish or defend legal claims.</li>
       </ul>
@@ -57,9 +61,9 @@
       <p>We share personal information only with service providers that process it for us under contract, and only as needed to run the portal:</p>
       <ul>
         <li><strong>Google</strong>: Firebase Authentication (sign-in and passwords), Gmail (system emails such as verification codes and password reset links) and Google Drive (storage of operational documents).</li>
-        <li><strong>Discord</strong>: delivery of completed bridge (PBB) operational reports to a restricted company channel.</li>
+        <li><strong>Discord</strong>: delivery of completed bridge (PBB) operational reports, including any problem photos in them, to a restricted company channel.</li>
         <li><strong>Our hosting provider</strong>, which runs the servers the portal is hosted on.</li>
-        <li><strong>Browser push services</strong> (from Apple, Google or Mozilla, depending on your browser), only if you turn on portal notifications.</li>
+        <li><strong>Push notification services</strong> (from Apple, Google or Mozilla, depending on your browser; from Apple for the iPhone app), only if you turn on notifications.</li>
       </ul>
       <p>We may also disclose information when the law requires it, to protect the safety of people or the portal, or as part of a company reorganization.</p>
 
@@ -72,6 +76,8 @@
           <tr><td>Account recovery requests</td><td>180 days after the request is closed</td></tr>
           <tr><td>Completed bridge (PBB) report PDFs in the portal</td><td>90 days after completion</td></tr>
           <tr><td>Portal account, passkeys and sign-in information</td><td>While you are authorized to use the portal. Sign-in is disabled when your employment or access ends, and these details are deleted within 90 days after that.</td></tr>
+          <tr><td>Profile photo</td><td>Until you remove or replace it, or your portal account is deleted</td></tr>
+          <tr><td>Jet bridge (PBB) problem photos</td><td>With the checklist they belong to, as a work record</td></tr>
           <tr><td>Security and server logs</td><td>Up to 1 year</td></tr>
           <tr><td>Work records and employment information</td><td>As long as required by law and our records policy, generally 4 years after the record is created or your employment ends</td></tr>
         </tbody>
@@ -92,12 +98,12 @@
       <p>You can also see much of your information directly in the portal, and you can manage your passkeys from the sign-in security settings.</p>
 
       <h2 id="tracking">7. Cookies, tracking and Do Not Track</h2>
-      <p>The portal has no advertising or analytics tools, and it does not track you across other websites. It uses your browser's storage only for sign-in and to remember settings on your device. Because we do not track you across sites, "Do Not Track" and Global Privacy Control signals do not change how the portal works. The portal is meant for adult employees and is not directed to anyone under 16.</p>
+      <p>The portal has no advertising or analytics tools, and it does not track you across other websites. It uses your browser's storage, and in the iPhone app the storage of your iPhone, only for sign-in and to remember settings on your device. Because we do not track you across sites, "Do Not Track" and Global Privacy Control signals do not change how the portal works. The portal is meant for adult employees and is not directed to anyone under 16.</p>
 
       <h2 id="contact">8. Contact us and changes</h2>
       <p>For questions about this notice or your information, email <a href="mailto:admin@has-station.com">admin@has-station.com</a>. If we make a significant change to this notice, we will update the effective date above and let portal users know.</p>
     </article>
-    <p class="page-note">Hallmark Aviation Services <span>Providing Peace of Mind.</span></p>
+    <p class="page-note">HAS-Station</p>
   </main>
 </body>
 </html>

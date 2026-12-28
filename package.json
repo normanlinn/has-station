@@ -11,6 +11,7 @@
     "build": "node scripts/prepare-portal.cjs && node scripts/build-icons.cjs && vite build --config vite.portal.config.js",
     "start": "node --env-file-if-exists=.env server/station.js",
     "build:portal": "npm run build",
+    "preview:local": "node scripts/local-preview/start.mjs",
     "test": "node --test"
   },
   "dependencies": {

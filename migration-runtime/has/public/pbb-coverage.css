@@ -129,8 +129,8 @@
 .has-coverage-main #dashboard-results .has-chart-card.leg-card, .has-coverage-main #dashboard-results .has-chart-card.leg-card p { text-align: left; }
 .leg-card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
 .leg-card-icon { width: 46px; height: 46px; background: center/contain no-repeat; }
-.leg-card--arrivals .leg-card-icon { background-image: url(/assets/flight-arrival-3d-v3.webp); }
-.leg-card--departures .leg-card-icon { background-image: url(/assets/flight-departure-3d-v3.webp); }
+.leg-card--arrivals .leg-card-icon { background-image: url(/assets/icons/arrival.svg); }
+.leg-card--departures .leg-card-icon { background-image: url(/assets/icons/departure.svg); }
 .has-coverage-main #dashboard-results .leg-card .leg-card-label { margin: 0; font-size: 18px; font-weight: 700; color: #0f1b2b; }
 .has-coverage-main #dashboard-results .leg-card .leg-card-count { margin: 0 0 0 auto; font-size: 15px; color: #4b5a6b; white-space: nowrap; }
 .leg-card-count strong { font-size: 30px; font-weight: 700; color: #0f1b2b; letter-spacing: -.5px; }

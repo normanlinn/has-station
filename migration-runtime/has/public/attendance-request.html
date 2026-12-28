@@ -1,20 +1,20 @@
 <!doctype html>
 <html lang="en">
-<head><script src="/station-runtime.js"></script><style>#has-briefing-button,#home-tab-sign,#home-sign-panel,[data-briefing-nav],[data-schedule-nav],a[href="/read-sign"],a[href="/briefing"],a[href="/schedule"]{display:none!important}</style>
+<head><script src="/station-runtime.js?v=20261228-fill1"></script><style>#has-briefing-button,#home-tab-sign,#home-sign-panel,[data-briefing-nav],[data-schedule-nav],a[href="/read-sign"],a[href="/briefing"],a[href="/schedule"]{display:none!important}</style>
   
   
-  <link rel="manifest" href="/has/push-manifest.webmanifest?v=20261031-mufc-clean-v3"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f6f9fd"><title>Attendance Request · Employee Services</title><link rel="stylesheet" href="/request.css?v=20261015-art-offset18"><script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script defer src="/__/firebase/init.js"></script><script src="/request.js?v=20261105-request-inbox" defer></script><link rel="stylesheet" href="/request-light.css?v=20261105-request-inbox"><link rel="stylesheet" href="/attendance-embedded.css?v=20261031"><link rel="stylesheet" href="/has/page-permissions.css?v=workspace"><script defer src="/has/page-permissions.js?v=editor-visibility"></script><meta name="apple-mobile-web-app-title" content="HAS-Station"><link rel="icon" type="image/png" sizes="32x32" href="/assets/station-icons/has-station-fullbleed-v3-32.png"><link rel="apple-touch-icon" sizes="180x180" href="/assets/station-icons/has-station-fullbleed-v3-180.png"></head>
+  <link rel="manifest" href="/has/push-manifest.webmanifest?v=20261228-logo"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f6f9fd"><title>Attendance Request · Employee Services</title><link rel="stylesheet" href="/request.css?v=20261015-art-offset18"><script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script defer src="/__/firebase/init.js"></script><script src="/request.js?v=20261105-request-inbox" defer></script><link rel="stylesheet" href="/request-light.css?v=20261105-request-inbox"><link rel="stylesheet" href="/attendance-embedded.css?v=20261031"><link rel="stylesheet" href="/has/page-permissions.css?v=workspace"><script defer src="/has/page-permissions.js?v=20261227-access2"></script><meta name="apple-mobile-web-app-title" content="HAS-Station"><link rel="icon" type="image/png" sizes="32x32" href="/assets/station-icons/has-station-rounded-v5-32.png"><link rel="apple-touch-icon" sizes="180x180" href="/assets/station-icons/has-station-square-v5-180.png"></head>
 <body data-workspace-page="attendance-request" data-permission-pending>
 <main class="app">
  <header><a class="brand" href="/attendance-request.html" aria-label="Attendance home">EMPLOYEE SERVICES</a></header>
  <div class="workspace">
- <aside><span class="eyebrow">HERE FOR YOUR EVERYDAY</span><h1>A little heads-up.<br>A smoother day.</h1><p>Let your team know when plans change.</p><div class="aside-art" aria-hidden="true"><div class="orbit"></div><img src="/assets/attendance/coming-late.png" alt=""><i></i></div><p class="aside-note">Keep your supervisor informed.<br>We’ll take care of the record.</p></aside>
+ <aside><span class="eyebrow">Information</span><h1>Report an absence or late arrival<br>A smoother day.</h1><p>Call Off / Sick and Coming Late requests.</p><div class="aside-art" aria-hidden="true"><div class="orbit"></div><img src="/assets/icons/clock.svg" alt=""><i></i></div><p class="aside-note">Keep your supervisor informed.<br>We’ll take care of the record.</p></aside>
  <section class="panel" aria-label="Attendance request">
  <nav class="step-header"><button id="back" class="back" aria-label="Go back" hidden>←</button><span id="step-caption">ATTENDANCE</span><div id="progress" class="progress" aria-label="Request progress"><i class="active"></i><i></i><i></i></div></nav>
  <section id="choose" class="screen">
-  <h2><span class="desktop-intro">Attendance</span><span class="mobile-intro">A little heads-up.<br>A smoother day.</span></h2><p class="subheading"><span class="desktop-intro">Let us know if you won’t be able to make it or will be arriving late.</span><span class="mobile-intro">Let your team know when plans change.</span></p>
-  <button class="type-card sick" data-type="sick"><span class="illustration bed" aria-hidden="true"><img src="/assets/attendance/call-off-sick.png" alt=""></span><span class="card-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m9 5 7 7-7 7"/></svg></span><strong>Call Off / Sick</strong><span>I will not be able to work<br>my scheduled shift.</span></button>
-  <button class="type-card late" data-type="late"><span class="illustration running" aria-hidden="true"><img src="/assets/attendance/coming-late.png" alt=""></span><span class="card-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m9 5 7 7-7 7"/></svg></span><strong>Coming Late</strong><span>I will be arriving later<br>than my scheduled time.</span></button>
+  <h2><span class="desktop-intro">Attendance</span><span class="mobile-intro">Report an absence or late arrival<br>A smoother day.</span></h2><p class="subheading"><span class="desktop-intro">Let us know if you won’t be able to make it or will be arriving late.</span><span class="mobile-intro">Call Off / Sick and Coming Late requests.</span></p>
+  <button class="type-card sick" data-type="sick"><span class="illustration bed" aria-hidden="true"><img src="/assets/icons/clock.svg" alt=""></span><span class="card-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m9 5 7 7-7 7"/></svg></span><strong>Call Off / Sick</strong><span>I will not be able to work<br>my scheduled shift.</span></button>
+  <button class="type-card late" data-type="late"><span class="illustration running" aria-hidden="true"><img src="/assets/icons/clock.svg" alt=""></span><span class="card-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m9 5 7 7-7 7"/></svg></span><strong>Coming Late</strong><span>I will be arriving later<br>than my scheduled time.</span></button>
   <div class="notice"><span aria-hidden="true">ⓘ</span><p>Please notify your supervisor <strong>at least 2 hours before your shift.</strong> You must speak directly with your supervisor. Notifying a coworker or leaving a message is not sufficient.</p></div>
  </section>
  <section id="details" class="screen" hidden>
@@ -33,7 +33,7 @@
     <div class="time-slider arrival-card">
      <div class="arrival-heading"><span class="arrival-clock" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="11"/><path d="M16 9v8l5 3"/></svg></span><div><label for="arrival">Expected Arrival Time</label></div></div>
      <div class="arrival-value"><strong id="time-display" aria-hidden="true">10:00 <small>AM</small></strong><input id="arrival" type="time" step="60" aria-label="Expected Arrival Time"></div>
-     <img class="runner" src="/assets/attendance/coming-late.png" alt="">
+     <img class="runner" src="/assets/icons/clock.svg" alt="">
      <input id="arrival-slider" type="range" min="0" max="1439" step="1" value="600" aria-label="Quick arrival time selection"><div class="range-labels"><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>12 AM</span></div>
     </div>
    </div>
@@ -78,7 +78,7 @@
      <path d="m124 95 11 12 23-27" stroke="url(#success-tick)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
     </g>
    </svg>
-  </div><h2>Request Submitted!</h2><p class="subheading">Your attendance request has been successfully saved.</p><div class="summary"><dl id="receipt"></dl></div><p id="notification-status" class="notification-status"></p><button id="home" class="secondary">Back to Home</button>
+  </div><h2>Request submitted</h2><p class="subheading">Your attendance request has been successfully saved.</p><div class="summary"><dl id="receipt"></dl></div><p id="notification-status" class="notification-status"></p><button id="home" class="secondary">Back to Home</button>
  </section>
  <p id="status" class="error" role="alert"></p><div id="sending" class="sending" role="status" aria-live="polite" hidden>
   <svg class="sending-art" viewBox="0 0 280 250" fill="none" aria-hidden="true">

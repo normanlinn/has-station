@@ -13,7 +13,7 @@ function registerHasPbb(app,{store,employees,profiles,authenticate,client,buildP
  db.exec('CREATE TABLE IF NOT EXISTS has_pbb_gates(station TEXT NOT NULL,account TEXT NOT NULL,flight TEXT NOT NULL,data TEXT NOT NULL,expires TEXT NOT NULL,PRIMARY KEY(station,account,flight))');
  db.exec('CREATE TABLE IF NOT EXISTS has_pbb_schedule(singleton INTEGER PRIMARY KEY CHECK(singleton=1),data TEXT NOT NULL)');
  db.prepare('INSERT OR IGNORE INTO has_pbb_schedule VALUES(1,?)').run(JSON.stringify({revision:1,pairs:[]}));
- // Flights taken out of the PBB statistics for one date (reason: 'none' = no flight that day, 'cancelled', 'direct' = direct move). reason NULL = put back; the row keeps who changed it last.
+ // Flights taken out of the PBB statistics for one date (reason: 'none' = no flight that day, 'cancelled', 'direct' = direct move, 'delay'). reason NULL = put back; the row keeps who changed it last.
  const flightOff=require('./pbbFlightOff').create({db}),flightExtra=require('./pbbFlightExtra').create({db}),flightAircraft=require('./pbbFlightAircraft').create({db}),opsDuty=require('./pbbOpsDuty').create({db});
  const schedule=()=>{const data=JSON.parse(db.prepare('SELECT data FROM has_pbb_schedule WHERE singleton=1').get().data);data.pairs=data.pairs.map(pair=>{const {opsArrivalSpotter,towMovements,...clean}=pair;return clean;});return data;};
  // QA display policy is independent of employee memberships and operational schedules.
@@ -72,7 +72,7 @@ function registerHasPbb(app,{store,employees,profiles,authenticate,client,buildP
  // LAX/OPS as 2nd or 3rd account: sign for the LAX airlines too. Dashboards and flight setup keep to ownAccounts.
  const opsSecondary=row=>!isOps(opsPbb.original(row)||{})&&!stationSafety(row)&&opsPbb.member(row);
  const accounts=row=>{const own=ownAccounts(row);return opsSecondary(row)&&employeeAccounts.normalize(row.station)==='LAX'?[...own,...opsPbb.accounts(row).filter(scope=>!own.some(a=>employeeAccounts.same(a,scope)))]:own;};
- function employee(user,scope,accountsOf=accounts){profiles.status(user);const row=profiles.linked(user);if(!row)fail('Link your employee account in My Profile first.',403);if(row.accountDisabled||row.accountStatusPending)fail('Employee access required.',403);if(scope?.station!==undefined||scope?.account!==undefined){if(typeof scope.station!=='string'||typeof scope.account!=='string'||!scope.station.trim()||!scope.account.trim())fail('Select a station and account.',400);const selected=accountsOf(row).find(a=>employeeAccounts.same(a,employeeAccounts.scope(scope)));if(!selected)fail('You are not assigned to this station/account.',403);return {...row,...selected,...(stationSafety(row)?{stationOnly:false}:{})};}const available=accountsOf(row),selected=available.find(scope=>employeeAccounts.same(scope,row))||available[0];if(!selected)fail('No Station / Account access is configured for your Role.',403);return {...row,...selected,...(stationSafety(row)?{stationOnly:false}:{})};}
+ function employee(user,scope,accountsOf=accounts){profiles.status(user);const row=profiles.linked(user);if(!row)fail('Link your employee account in My Profile first.',403);if(row.accountDisabled||row.accountStatusPending)fail('Employee access required.',403);if(scope?.station!==undefined||scope?.account!==undefined){if(typeof scope.station!=='string'||typeof scope.account!=='string'||!scope.station.trim()||!scope.account.trim())fail('Select a station and account.',400);const selected=accountsOf(row).find(a=>employeeAccounts.same(a,employeeAccounts.scope(scope)));if(!selected)fail('You are not assigned to this station/account.',403);return {...row,...selected,...(row.stationOnly?{stationOnly:false}:{})};}const available=accountsOf(row),selected=available.find(scope=>employeeAccounts.same(scope,row))||available[0];if(!selected)fail('No Station / Account access is configured for your Role.',403);return {...row,...selected,...(row.stationOnly?{stationOnly:false}:{})};}
  const dashboard=user=>require('./serverOwners').isOwner(user);
  const pbbAccess=row=>isOps(opsPbb.original(row))?opsPbb.allows(row):stationSafety(row)||opsSecondary(row)&&opsPbb.allows(row)&&!ownAccounts(opsPbb.original(row)).some(scope=>employeeAccounts.same(scope,row))||require('./personalAccess').permitted(row,'pbb.access',true);
  const configEditor=user=>opsPbb.manager(profiles.linked(user))||require('./serverOwners').isOwner(user)||stationSafety(profiles.linked(user))||(require('./personalAccess').configured(profiles.linked(user))?!!require('./personalAccess').scopes(profiles.linked(user),'pbb.configure')?.length:['Supervisor','Business Manager'].includes(employeePositions.permissionRole(profiles.linked(user)?.position)));
@@ -106,7 +106,8 @@ function registerHasPbb(app,{store,employees,profiles,authenticate,client,buildP
  // Only LAKE sets which PBB parts belong to LAX/OPS (LAKE, 2026-12-23), so not every server owner and not in employee preview.
  const opsDutyManager=user=>dashboard(user)&&['lake@mu.com','lake.xia@hallmark-aviation.com'].includes(String(user.email||'').trim().toLowerCase())&&!user.previewEmployeeId;
  // Main OPS always; with OPS as 2nd or 3rd account, while LAX/OPS is the account chosen at the top of the page.
- const opsDashboard=req=>{const row=profiles.linked(req.hasUser);return !!row&&!row.accountDisabled&&(isOps(row)||opsSecondary(row)&&isOps(selectedHeader(req)||{}))&&['Business Manager','Supervisor'].includes(employeePositions.permissionRole(row.position));};
+ // A personal deny of the PBB dashboard for LAX/OPS wins over the OPS manager view.
+ const opsDashboard=req=>{const row=profiles.linked(req.hasUser);return !!row&&!row.accountDisabled&&(isOps(row)||opsSecondary(row)&&isOps(selectedHeader(req)||{}))&&['Business Manager','Supervisor'].includes(employeePositions.permissionRole(row.position))&&!(require('./personalAccess').configured(row)&&opsPbb.denied(row,opsPbb.OPS,'pbb.dashboard'));};
  const opsRecord=r=>{if(r.station!=='LAX')return false;const ids=new Set(employees.get().employees.filter(isOps).map(e=>e.id));return [r.createdBy,...Object.values(r.owners||{}),...Object.values(r.signatures||{}).map(s=>s.employeeId),...Object.values(r.evidence||{}).flatMap(items=>Object.values(items).map(e=>e.employeeId))].some(id=>id&&ids.has(id));};
  const dashboardViewer=req=>{
   const user=req.hasUser;
@@ -198,10 +199,12 @@ function registerHasPbb(app,{store,employees,profiles,authenticate,client,buildP
     const allowed=req.path.startsWith('/dashboard/home-flight-schedule')?homeScheduleViewer(user):req.path.startsWith('/dashboard/qa-flight-schedule')?flightViewer(user):req.path==='/dashboard/qa-accounts'?qaAccountsManager(user):req.path==='/dashboard/ops-duty'?opsDutyManager(user):req.pbbQa?qaViewer(user):report?dashboardViewer(req):dashboard(user)||req.path==='/dashboard/config'&&configEditor(user)||['/dashboard/flight-days','/dashboard/flight-off','/dashboard/flight-extra','/dashboard/flight-aircraft'].includes(req.path)&&!!profiles.linked(user);
     if(!allowed)fail('Dashboard access denied.',403);
    }else {
-    const explicitScope=req.query.station!==undefined||req.query.account!==undefined?req.query:selectedHeader(req);
+    // The app sends the workspace the person picked. Where it is theirs but nothing they sign for (LAX/OPS as Main, CBS, another station), it means no choice yet.
+    const header=selectedHeader(req),linked=profiles.linked(user),noAirline=!!header&&!!linked&&employeeAccounts.belongs(linked,header)&&(header.station!==employeeAccounts.normalize(linked.station)||header.station==='LAX'&&['OPS','CBS'].includes(header.account))&&!accounts(linked).some(scope=>same(scope,header));
+    const explicitScope=req.query.station!==undefined||req.query.account!==undefined?req.query:noAirline?null:header;
     req.hasEmployee=employee(user,explicitScope);
     if(!pbbAccess(req.hasEmployee))fail('PBB access denied.',403);
-    if(req.method==='POST'&&(isOps(req.hasEmployee)||isOps(profiles.linked(user)||{})&&!explicitScope))fail('Select the account receiving this Jet Bridge report before continuing.',400);
+    if(req.method==='POST'&&(isOps(req.hasEmployee)||(noAirline||isOps(linked||{})||linked?.stationOnly)&&!explicitScope))fail('Select the account receiving this Jet Bridge report before continuing.',400);
    }
    next();
   }catch(e){logRejection(req,e.status||401,e.message);res.status(e.status||401).json({error:e.message});}
@@ -471,19 +474,19 @@ function registerHasPbb(app,{store,employees,profiles,authenticate,client,buildP
   res.write(`event: gates\ndata: ${JSON.stringify(gateState(req.hasEmployee))}\n\n`);
   const timer=setInterval(()=>{try{const current=employee(sub.user,sub.scope);if(!same(current,sub.scope)||!pbbAccess(current))return res.end();res.write(': keep-alive\n\n');}catch{res.end();}},15000);timer.unref();res.on('close',()=>{clearInterval(timer);streams.delete(sub);});
  }));
- // Changing flights by day is the Modify Flights permission: Supervisors and every higher station title have it by default (2026-12-25).
- // LAX/OPS covers every LAX airline, so there the default stays with the Business Manager.
- const flightTitles=employeePositions.groups[0].positions.slice(0,employeePositions.groups[0].positions.indexOf('Supervisor')+1);
+ // Changing flights by day is the Modify Flights permission: Supervisors and every higher station title and Safety Advocates have it by default (2026-12-25, 2026-12-27).
+ // In LAX/OPS it covers every LAX airline, for a Safety Advocate every account of their station.
+ const flightTitles=employeePositions.groups[0].positions.slice(0,employeePositions.groups[0].positions.indexOf('Supervisor')+1).concat('Safety Advocate');
  const flightMarker=(user,scope)=>{const row=profiles.linked(user);if(row?.accountDisabled||row?.accountStatusPending)return false;if(require('./workspaceScope').isWorkspaceAdmin(user,row))return true;if(!row)return false;
-  const access=require('./personalAccess'),covers=titles=>titles.includes(employeePositions.normalize(row.position))&&ownAccounts(row).some(allowed=>same(allowed,scope));
-  if(isOps(row)&&covers(['Business Manager'])&&!opsPbb.denied(row,scope,'pbb.modifyFlights')&&access.permitted(row,'pbb.modifyFlights',true,row))return true;
-  return access.permitted(row,'pbb.modifyFlights',covers(isOps(row)?['Business Manager']:flightTitles),scope);};
+  const access=require('./personalAccess'),titled=flightTitles.includes(employeePositions.normalize(row.position)),covered=ownAccounts(row).some(allowed=>same(allowed,scope));
+  if((isOps(row)||stationSafety(row))&&covered&&!opsPbb.denied(row,scope,'pbb.modifyFlights')&&access.permitted(row,'pbb.modifyFlights',titled,row))return true;
+  return access.permitted(row,'pbb.modifyFlights',titled&&covered,scope);};
  app.post('/has-pbb-api/dashboard/flight-off',route((req,res)=>{
   profiles.status(req.hasUser);
   const scope=employeeAccounts.scope({station:String(req.body?.station||''),account:String(req.body?.account||'')});
   if(!flightMarker(req.hasUser,scope))fail('You need the Modify Flights permission for this account to change flights.',403);
   const {date,type}=req.body,flightNo=String(req.body.flightNo||'').trim().toUpperCase(),reason=req.body.reason??null;
-  if(typeof date!=='string'||!validDate(date)||!['arrival','departure'].includes(type)||![null,'none','cancelled','direct'].includes(reason))fail('Select a flight, a date and a reason.');
+  if(typeof date!=='string'||!validDate(date)||!['arrival','departure'].includes(type)||![null,'none','cancelled','direct','delay'].includes(reason))fail('Select a flight, a date and a reason.');
   const leg=type==='arrival'?'inbound':'outbound',weekday=new Date(date+'T12:00:00Z').getUTCDay()||7;
   const pairs=schedule().pairs,extra=flightExtra.list(pairs,date,date).some(f=>same(f,scope)&&f.type===type&&f.flightNo===flightNo);
   if(!extra&&!pairs.some(pair=>same(pair,scope)&&pair[leg]?.flightNo===flightNo&&pair[leg].days.includes(weekday)))fail('This flight is not scheduled on this date.',404);

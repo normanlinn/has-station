@@ -37,7 +37,7 @@
 
   const loginOriginKey='mufc_login_origin';
   const readLoginOrigin=()=>{for(const storageName of ['localStorage','sessionStorage']){try{const value=window[storageName].getItem(loginOriginKey);if(value)return value;}catch{}}return '';};
-  host.innerHTML=`<button class="login-button" type="button" aria-label="Open login menu" aria-expanded="false" aria-controls="flight-login-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12.5a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5Z"/><path d="M4.25 20.25a8.25 8.25 0 0 1 15.5 0"/></svg><span class="flight-account-name">Account</span><span aria-hidden="true">⌄</span></button><div class="login-menu" id="flight-login-menu" hidden><div class="login-user"><span>LOGGED IN AS</span><strong id="current-user">Checking session…</strong></div><button id="manage-passkeys" type="button">Passkeys &amp; recovery</button><button id="change-password" type="button">CHANGE PASSWORD</button><button id="enable-notifications" type="button">Enable Notifications</button><button id="logout" type="button">LOGOUT</button></div>`;
+  host.innerHTML=`<button class="login-button" type="button" aria-label="Open login menu" aria-expanded="false" aria-controls="flight-login-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12.5a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5Z"/><path d="M4.25 20.25a8.25 8.25 0 0 1 15.5 0"/></svg><span class="flight-account-name">Account</span><span aria-hidden="true">⌄</span></button><div class="login-menu" id="flight-login-menu" hidden><div class="login-user"><span>LOGGED IN AS</span><strong id="current-user">Checking session…</strong></div><button id="manage-passkeys" type="button">Passkeys &amp; recovery</button><button id="change-password" type="button">Change password</button><button id="enable-notifications" type="button">Enable Notifications</button><button id="logout" type="button">Log out</button></div>`;
   const pushScript=document.createElement('script');pushScript.src='/has/push-notifications.js?v=20261110-native-web-push';document.head.append(pushScript);
   if(!document.querySelector('link[rel=manifest]')){const manifest=document.createElement('link');manifest.rel='manifest';manifest.href='/has/push-manifest.webmanifest';document.head.append(manifest);}
   const style=document.createElement('style');
@@ -49,7 +49,7 @@
   button.onclick=()=>{menu.hidden=!menu.hidden;button.setAttribute('aria-expanded',String(!menu.hidden));};
   document.addEventListener('click',event=>{if(!host.contains(event.target))close();});
   document.addEventListener('keydown',event=>{if(event.key==='Escape')close();});
-  const profileButton=document.createElement('button');profileButton.type='button';profileButton.hidden=true;profileButton.textContent='PROFILE';profileButton.onclick=()=>location.assign('/profile');host.querySelector('#change-password').before(profileButton);
+  const profileButton=document.createElement('button');profileButton.type='button';profileButton.hidden=true;profileButton.textContent='Profile';profileButton.onclick=()=>location.assign('/profile');host.querySelector('#change-password').before(profileButton);
   const avatar=document.createElement('span');avatar.className='flight-user-avatar';avatar.setAttribute('aria-hidden','true');host.querySelector('svg').replaceWith(avatar);
   let pbbAccountLink=null,pbbAccountScope=null;
   if(document.getElementById('has-view')){pbbAccountLink=document.createElement('a');pbbAccountLink.className='pbb-account-destination';pbbAccountLink.href='/home';pbbAccountLink.append(avatar,host.querySelector('.flight-account-name'));button.before(pbbAccountLink);button.setAttribute('aria-label','Open account menu');}
@@ -73,7 +73,7 @@
     const label=profile?.nickname||profile?.name||user?.displayName||'Account';host.querySelector('#current-user').textContent=label;host.querySelector('.flight-account-name').textContent=label;
     avatar.replaceChildren();if(profile?.avatar){const img=document.createElement('img');img.alt='';img.src=profile.avatar;avatar.append(img);}else avatar.textContent=label.split(/\s+/).slice(0,2).map(part=>part[0]).join('').toUpperCase();
   }
-  const headerScript=document.createElement('script');headerScript.src='/workspace-header.js?v=20261112-employee-revisions';document.head.append(headerScript);
+  const headerScript=document.createElement('script');headerScript.src='/workspace-header.js?v=20261224-plain';document.head.append(headerScript);
   window.addEventListener('employee-profile-updated',event=>renderProfile(event.detail));
   auth?.onAuthStateChanged(async user=>{
     const generation=++profileGeneration;publishWorkspaceAccount(user?readStoredAccount(user.uid):null);

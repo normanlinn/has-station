@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict');
 const {createRequire}=require('node:module');
-const req=createRequire('/var/www/has-station/migration-runtime/has/server/accountWelcome.js');
+const req=createRequire(require.resolve('../migration-runtime/has/server/accountWelcome.js'));
 const {report,createWelcomeFailure}=require('../migration-runtime/has/server/accountWelcomeFailure');
 const Database=req('better-sqlite3');
 const payload=text=>({headers:[{name:'From',value:'Mail Delivery <mailer-daemon@googlemail.com>'}],body:{data:Buffer.from(text).toString('base64url')}});

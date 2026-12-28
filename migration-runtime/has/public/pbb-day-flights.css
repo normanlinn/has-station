@@ -1,4 +1,4 @@
-/* Box with one day's flights (pbb-day-flights.js) and the month calendar in Jet Bridge Config. */
+/* Box with one day's flights (pbb-day-flights.js) and the Modify Flights page in Jet Bridge Config. */
 .pbb-day-dialog{width:min(420px,92vw);max-height:86vh;padding:20px 22px;border:0;border-radius:18px;box-shadow:0 24px 60px #0d2f5233;color:#163a5c;box-sizing:border-box}
 .pbb-day-dialog::backdrop{background:#0d2f5240}
 .pbb-day-dialog header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
@@ -45,35 +45,136 @@
 .pbb-day-types{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pbb-day-types button[aria-pressed=true]{border-color:#1f6fd1;background:#e8f1fd}
 
-.flight-month-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0 12px}
-.flight-month-head h3{margin:0;font-size:18px;color:#244969}
-.flight-month-head div{display:flex;gap:8px}
-.has-config-main .flight-month-head button{min-width:42px;height:42px;font-size:18px}
-.flight-month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
-.flight-month>span{padding:4px 0;text-align:center;color:#617e99;font-size:12px;font-weight:600}
-.has-config-main .flight-month button{display:flex;flex-direction:column;gap:6px;min-height:92px;padding:8px;border:1px solid #dce7f3;border-radius:10px;background:#fff;text-align:left;font-size:12px;cursor:pointer}
-.has-config-main .flight-month button:hover{border-color:#1f6fd1;background:#f5f9ff}
-.has-config-main .flight-month button.is-today{border-color:#1f6fd1;box-shadow:inset 0 0 0 1px #1f6fd1}
-.has-config-main .flight-month button.is-changed{background:#fff8ea;border-color:#efcf8d}
-.flight-month b{display:flex;justify-content:space-between;font-size:13px;color:#244969}
-.flight-month b em{font-style:normal;color:#8a5a00}
-.flight-month-list{display:grid;grid-template-columns:repeat(2,minmax(0,max-content));justify-content:space-between;gap:3px 5px;align-content:start;font-size:11px}
-.flight-month-list>span{display:grid;gap:3px;align-content:start;min-width:0}
-.flight-month-list i{overflow:hidden;font-style:normal;font-weight:600;color:#1761a1;text-overflow:ellipsis;white-space:nowrap}
-.flight-month-list .is-arrival i{color:#1a7449}
-.flight-month-list i.is-off{color:#6d7b8a;font-weight:500;text-decoration:line-through}
-.flight-month-count,.flight-month-legend .is-count{display:none}
-.flight-month-legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:14px 0 0;color:#617e99;font-size:13px}
-.flight-month-legend i{font-style:normal;font-weight:600;color:#1761a1}
-.flight-month-legend i.is-arrival{color:#1a7449}
-.flight-month-legend i.is-off{color:#6d7b8a;text-decoration:line-through}
-@media(max-width:1000px){
- .pbb-day-dialog li .pbb-day-aircraft :is(select,input){font-size:16px}
- .flight-month{gap:4px}
- .has-config-main .flight-month button{min-height:64px;padding:6px;gap:2px}
- .flight-month-list{display:none}
- .flight-month-count{display:block;color:#617e99}
- .flight-month-legend .is-count{display:block}
- .flight-month-legend>:not(.is-count){display:none}
- .flight-month b{flex-direction:column}
+/* ---------- Modify Flights (Jet Bridge Config) ---------- */
+.has-config-brand{display:flex;align-items:center;gap:8px;margin:0 10px 22px;color:#0b2c66;font-size:14px;font-weight:700;letter-spacing:.2px;white-space:nowrap}
+.has-config-brand svg{width:28px;height:28px;flex:none}
+.has-config-sidebar button svg,.flight-month-head svg,.flight-day-panel svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.has-schedule-dialog .has-config-sidebar button{display:flex;align-items:center;gap:9px}
+.has-days-icon{display:none}
+dialog.has-schedule-dialog[data-tab=days]{width:min(1480px,calc(100vw - 24px));max-height:94svh;border-color:#fff;border-radius:18px;background:#e3eefb url(/assets/app-waves-wide-v1.avif) center/cover}
+[data-tab=days] .has-config-layout{grid-template-columns:clamp(168px,15%,230px) minmax(0,1fr)}
+[data-tab=days] .has-config-sidebar{padding:26px 10px;border:0;background:none}
+[data-tab=days] .has-config-main{margin:10px 10px 10px 0;padding:0;border:1px solid #fff;border-radius:16px;background:#f6faffb8;overflow:clip}
+[data-tab=days] .has-schedule-heading{justify-content:flex-start;padding:16px 20px;border:0}
+[data-tab=days] .has-schedule-heading h2{font-size:25px;color:#0b2558}
+[data-tab=days] .has-schedule-heading button{margin-left:auto}
+[data-tab=days] .has-days-icon{display:block;width:30px;height:30px;color:#0b2558}
+#config-days{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,31%,430px);gap:10px;align-items:stretch}
+.flight-month-pane,.flight-day-panel{min-width:0;box-sizing:border-box;border:1px solid #d9e6f5;background:#fafcffd9}
+.flight-month-pane{padding:12px 12px 14px;border-width:1px 1px 0 0;border-radius:0 14px 0 0}
+.flight-day-panel{padding:18px 14px;border-width:1px 0 0 1px;border-radius:14px 0 0 0;color:#0b2558}
+#config-days .has-config-account{margin:0 4px 12px;padding-bottom:12px;border-bottom:1px solid #d5e2f0}
+#config-days .has-config-account label{font-size:14px;color:#4b617c}
+#config-days select,#config-days input{box-sizing:border-box;border:1px solid #bfd3ea;border-radius:9px;background-color:#fff;color:#0b2558;font:inherit;font-size:14px}
+#config-days .has-config-account label{white-space:nowrap}
+#config-days .has-config-account select{appearance:none;width:auto;margin:0;padding:8px 34px 8px 16px;background:linear-gradient(#f2f7fe,#e2edfb);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b2558' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"),linear-gradient(#f4f8fe,#e2edfb);background-repeat:no-repeat;background-position:right 11px center,0 0;background-size:14px,auto;font-weight:600;cursor:pointer}
+#config-days .has-config-account select:disabled{padding-right:16px;background-image:linear-gradient(#f4f8fe,#e2edfb);opacity:1;cursor:default}
+#config-days button{font-family:inherit;cursor:pointer}
+#config-days :is(button,select,input):focus-visible{outline:3px solid #8cc5fa;outline-offset:1px}
+.flight-month-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:0 4px 8px}
+.flight-month-head h3{display:flex;align-items:center;gap:8px;margin:0;font-size:18px;color:#0b2558;white-space:nowrap}
+.flight-month-head h3 svg{width:22px;height:22px}
+.flight-month-views{display:flex;border:1px solid #bfd3ea;border-radius:9px;background:#fff}
+#config-days .flight-month-views button{margin:-1px;padding:9px 14px;border-radius:9px;background:none;color:#16335f;font-size:12.5px;font-weight:600}
+#config-days .flight-month-views button[aria-pressed=true]{background:linear-gradient(#0c56b8,#06388a);color:#fff}
+.flight-month-steps{display:flex;gap:6px}
+#config-days .flight-month-steps button{display:grid;place-items:center;min-width:36px;height:36px;padding:0 9px;border:1px solid #cfdded;border-radius:9px;background:linear-gradient(#fff,#eef4fc);color:#0b2558;font-size:12.5px;font-weight:600}
+.flight-month{container-type:inline-size;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.flight-month>span{padding:4px 0;text-align:center;color:#46607f;font-size:13px;font-weight:600}
+.flight-month>.is-blank{border:1px solid #dfe9f5;border-radius:10px;background:#f4f8fe80}
+#config-days .flight-month button{display:flex;flex-direction:column;gap:4px;min-height:92px;padding:6px 3px;border:1px solid #d6e3f1;border-radius:10px;background:#fdfeffd9;color:#0b2558;text-align:left}
+#config-days .flight-month button:hover{border-color:#1f6fd1}
+#config-days .flight-month button.is-changed{background:#fff8ea;border-color:#efcf8d}
+#config-days .flight-month button[aria-pressed=true]{border-color:#1a56c4;background:#dbe9fd;box-shadow:inset 0 0 0 1px #1a56c4}
+.flight-month b{display:flex;justify-content:space-between;align-items:baseline;padding:0 5px 1px;font-size:15px}
+.flight-month .is-today b{color:#1a56c4}
+.flight-month b em{font-style:normal;font-size:11px;color:#8a5a00}
+.flight-day-chip,.flight-day-numbers{display:flex;align-items:center;gap:3px;min-width:0;padding:3px;border-radius:6px;background:#dceafd;color:#0c3f9e;font-size:12px;font-weight:600;white-space:nowrap}
+.flight-day-chip.is-arrival,.flight-day-numbers.is-arrival{background:#def3e0;color:#0f5a22}
+.flight-day-chip.is-none{background:#eff3f8;color:#64748a}.flight-day-chip.is-none img{filter:grayscale(1);opacity:.55}
+.flight-day-chip img,.flight-day-numbers img{width:19px;height:19px;flex:none;object-fit:contain}
+.flight-day-chip .is-short{display:none}
+.flight-day-numbers{align-items:flex-start}
+.flight-day-numbers>span{display:flex;flex-wrap:wrap;gap:1px 6px;min-width:0;padding-top:2px}
+.flight-day-numbers i{font-style:normal}
+.flight-day-numbers i.is-off{color:#64748a;font-weight:500;text-decoration:line-through}
+@container(max-width:800px){.flight-day-chip{font-size:10.5px;letter-spacing:-.1px}.flight-day-chip img{width:17px;height:17px}.flight-day-numbers{font-size:11px}}
+@container(max-width:670px){.flight-day-chip{font-size:12px}.flight-day-chip .is-long{display:none}.flight-day-chip .is-short{display:inline}}
+@container(max-width:460px){.flight-day-chip{justify-content:center}.flight-day-chip .is-short{display:none}.flight-day-numbers{font-size:9.5px;letter-spacing:-.3px}.flight-day-numbers img{display:none}}
+.flight-month-legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin:12px 4px 0;color:#52657f}
+.flight-month-legend b{color:#8a5a00}
+.has-schedule-dialog #config-days p{font-size:12.5px;line-height:1.5}
+#flight-month-status{margin:4px 4px 0;color:#52657f}
+
+.flight-day-panel fieldset{min-width:0;margin:0;padding:0;border:0}
+.flight-day-panel h3{display:flex;align-items:center;gap:10px;margin:0 6px 18px;font-size:20px}
+.flight-day-panel h3 svg{width:24px;height:24px}
+.flight-day-group{margin-bottom:14px;border:1px solid #d9e6f5;border-radius:12px;background:#ffffffd9;overflow:hidden}
+.flight-day-group h4{display:flex;align-items:center;gap:9px;margin:0;padding:9px 12px;background:#d9e8fd;color:#0c3f9e;font-size:16px}
+.flight-day-group.is-arrival h4{background:#dcf3de;color:#0f5a22}
+.flight-day-group h4 img{width:28px;height:28px;object-fit:contain}
+.flight-day-group ul{margin:0;padding:0 10px;list-style:none}
+.flight-day-group li{padding:9px 0}
+.flight-day-group li+li{border-top:1px solid #dde7f2}
+.flight-day-group li.is-empty{color:#52657f;font-size:13px}
+.flight-day-row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.flight-day-row strong{font-size:15px}
+.flight-day-group .is-off strong{color:#64748a;text-decoration:line-through}
+.flight-day-actions{display:flex;gap:5px}
+#config-days .flight-day-actions button{display:flex;align-items:center;gap:5px;padding:7px 8px;border:1px solid #c9d8ea;border-radius:8px;background:linear-gradient(#fff,#f3f7fd);color:#16335f;font-size:11.5px;font-weight:600;white-space:nowrap}
+#config-days .flight-day-actions button:hover,#config-days .flight-day-actions button[aria-expanded=true]{border-color:#1f6fd1;background:#e8f1fd}
+.flight-day-actions svg{width:14px;height:14px}
+.flight-day-group small{display:block;margin-top:3px;color:#52657f;font-size:12px}
+.flight-day-group small b{font-weight:600}
+.flight-day-group small em{padding:1px 6px;border-radius:5px;background:#fff0cc;color:#7a4f00;font-style:normal;font-weight:600;white-space:nowrap}
+.flight-day-choice{display:flex;align-items:center;gap:6px;margin-top:8px}
+#config-days .flight-day-choice button{flex:1;padding:9px 4px;border:1px solid #bfd3ea;border-radius:8px;background:#fff;color:#0c3f9e;font-size:12px;font-weight:600;white-space:nowrap}
+#config-days .flight-day-choice button:hover{border-color:#1f6fd1;background:#e8f1fd}
+#config-days .flight-day-choice :is(select,input){flex:1;min-width:0;width:auto;height:36px;margin:0;padding:0 8px}
+#config-days .flight-day-open,#config-days .flight-day-save{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:46px;border-radius:10px;font-size:15px;font-weight:600}
+#config-days .flight-day-open{border:1px solid #1a4fae;background:#ffffffd9;color:#0c3f9e}
+#config-days .flight-day-open:hover{background:#e8f1fd}
+#config-days .flight-day-save{margin-top:14px;background:linear-gradient(#0c56b8,#06388a);color:#fff}
+#config-days .flight-day-save:hover{background:linear-gradient(#0d61ce,#07409c)}
+#config-days .flight-day-save:disabled{opacity:.5;cursor:default}
+.has-schedule-dialog #config-days .flight-day-error{margin:10px 2px 0;color:#b23a20;font-size:13px}
+.flight-day-error:empty{display:none}
+.flight-day-add{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px;border:1px solid #bfd3ea;border-radius:12px;background:#fff}
+#config-days .flight-day-add label{display:grid;gap:4px;min-width:0;color:#52657f}
+#config-days .flight-day-add :is(input,select){width:100%;min-width:0;height:38px;margin:0;padding:0 8px}
+.flight-day-add .is-wide,.flight-day-types,.flight-day-form-buttons{grid-column:1/-1}
+.flight-day-types,.flight-day-form-buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#config-days .flight-day-add button{display:flex;align-items:center;justify-content:center;gap:6px;padding:9px;border:1px solid #bfd3ea;border-radius:8px;background:#fff;color:#0c3f9e;font-size:13px;font-weight:600}
+#config-days .flight-day-types button[aria-pressed=true]{border-color:#1a56c4;background:#e3eefd}
+.flight-day-types img{width:20px;height:20px;object-fit:contain}
+@media(min-width:1001px) and (max-width:1420px){
+ .flight-day-panel{padding:16px 9px}
+ #config-days .flight-day-actions{gap:4px}
+ #config-days .flight-day-actions button{gap:3px;padding:7px 5px;font-size:11px;letter-spacing:-.1px}
+ .flight-day-actions svg{width:12px;height:12px}
+ .flight-day-row strong{font-size:14px}
 }
+@media(max-width:1000px){
+ #config-days{grid-template-columns:minmax(0,1fr)}
+ .flight-month-pane{border-radius:0;border-right:0}.flight-day-panel{border-radius:0;border-left:0}
+ #config-days :is(select,input){font-size:16px}
+ #config-days .flight-month button{min-height:76px}
+}
+@media(max-width:760px){
+ .has-config-brand{display:none}
+ .has-config-sidebar button svg{width:15px;height:15px}
+ [data-tab=days] .has-config-layout{grid-template-columns:minmax(0,1fr)}
+ [data-tab=days] .has-config-sidebar{padding:12px 10px;background:#e8f1fcf2}
+ [data-tab=days] .has-config-main{margin:0;border:0;border-radius:0}
+ [data-tab=days] .has-schedule-heading{padding:12px 14px}
+ [data-tab=days] .has-schedule-heading h2{font-size:21px}
+ .flight-month-head h3{order:-1;flex:1}
+ .flight-month-views{order:1;flex:1}
+ #config-days .flight-month-views button{flex:1}
+ .flight-month-pane{padding:12px 8px}
+ .flight-day-panel{scroll-margin-top:150px}
+}
+/* The four reasons in one row; two rows when the panel is too narrow for them. */
+.flight-day-group{container-type:inline-size}
+.flight-day-choice[role=group]{display:grid;grid-template-columns:repeat(4,auto);gap:5px}
+@container(max-width:289px){.flight-day-choice[role=group]{grid-template-columns:1fr 1fr}}

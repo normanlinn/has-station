@@ -18,7 +18,7 @@ export function renderWarning({name='',link,removeOn,origin='https://has-station
 }
 
 export function renderRemoved({name='',email,created,requester=null}){
- const text=`The HAS-Station login account for ${email} was created on ${day(created)} but the email address was never verified, so the login account has been removed.\n\nYour employee record has not been changed.\n\nIf you still need access, ask ${requester?.name||'your supervisor'} or your administrator to create the account again. You will receive a new Welcome Email; verify your email within 14 days.`;
+ const text=`The HAS-Station login account for ${email} was created on ${day(created)} but the email address was never verified, so the login account has been removed.\n\nIf you still need access, ask ${requester?.name||'your supervisor'} or your administrator to create the account again. You will receive a new Welcome Email; verify your email within 14 days.`;
  return {
   subject:'Your HAS-Station login account was removed (email not verified)',
   text:(name?'Hi '+name+',\n\n':'')+text+'\n\nHAS-Station',

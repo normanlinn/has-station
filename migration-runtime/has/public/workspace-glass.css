@@ -1,5 +1,5 @@
-@import url('/home.css?v=20261109-flight-account');
-@import url('/approval-glass.css?v=20261030-status-icons');
+@import url('/home.css?v=20261224-plain');
+@import url('/approval-glass.css?v=20261224-plain');
 
 /* The home design system surrounds existing editors without changing their geometry or data. */
 html:has(body.workspace-glass){color-scheme:light;background:#dce9fc}
@@ -38,7 +38,7 @@ body.workspace-glass.profile-page{display:flow-root;min-width:320px;min-height:1
 .workspace-glass .profile-shell :is(.profile-panel,.pbb-panel,.rs-stat,.rs-list button,.rs-sign-box,.uniform-progress-panel,.oa-current-card,.attendance-calendar,.briefing-card,.briefing-roster,.schedule-card,.employee-account-card,.request-dashboard-list){border:1px solid #ffffffd9;border-radius:21px;background:linear-gradient(135deg,#ffffffb8,#edf4ff8c);box-shadow:0 9px 24px #4776bb12,inset 0 1px white;backdrop-filter:blur(14px);color:#203b60}
 .workspace-glass .profile-panel-title h2,.workspace-glass .profile-shell :is(h1,h2,h3){color:#16365f}
 .workspace-glass .profile-shell>h1,.workspace-glass .profile-shell>div>h1{font-size:28px;letter-spacing:-.8px}
-.workspace-glass .profile-shell .profile-hero{border:1px solid #ffffffc4;border-radius:24px;box-shadow:0 12px 30px #5c85be12;background-color:#e5efff;background-image:linear-gradient(90deg,#e8f1ff,#e3eeffd9 38%,#d4e5ff40 75%),url('/assets/home-team-banner-v1.webp');background-position:center,right center;background-size:cover;background-repeat:no-repeat}
+.workspace-glass .profile-shell .profile-hero{border:1px solid #ffffffc4;border-radius:24px;box-shadow:0 12px 30px #5c85be12;background-color:#e5efff;background-image:linear-gradient(90deg,#e8f1ff,#e3eeffd9 38%,#d4e5ff40 75%),none;background-position:center,right center;background-size:cover;background-repeat:no-repeat}
 .workspace-glass .profile-shell .profile-hero:before,.workspace-glass .profile-shell .profile-hero:after{display:none}
 .workspace-glass .profile-shell .profile-hero :is(h1,p){color:#173d6d}
 .workspace-glass .profile-avatar-wrap{border-color:white;background:linear-gradient(135deg,#fff,#c8dfff);box-shadow:0 5px 20px #3c76ba20}

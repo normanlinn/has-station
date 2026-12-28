@@ -2,6 +2,7 @@
  const status=document.getElementById('home-emergency-status'),contact=document.getElementById('home-emergency-contact'),list=document.getElementById('home-emergency-list'),scope=document.getElementById('home-emergency-scope');
  if(!status||!contact)return;
  const panel=status.closest('.home-emergency-panel'),setup=document.getElementById('home-emergency-setup');
+ if(!panel)return;
  const preview=['127.0.0.1','localhost','[::1]'].includes(window.location?.hostname)&&new URLSearchParams(window.location.search).get('preview')==='1';
  let generation=0,context=window.hasReportContext,loadedKey=null,loadingKey=null;
  const contextKey=()=>JSON.stringify([window.firebase?.auth?.().currentUser?.uid||null,context?.scope||null,window.workspaceHeaders?.()||{}]);

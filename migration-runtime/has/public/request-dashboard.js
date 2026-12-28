@@ -1,7 +1,7 @@
 (()=>{
  const content=document.querySelector('#uniform-content'),picker=document.querySelector('.request-type-picker'),legacy=document.querySelector('#uniform-requests').closest('section');
  const tabs=document.createElement('nav');tabs.className='request-dashboard-tabs request-inbox-tabs';tabs.setAttribute('aria-label','Requests');
- tabs.innerHTML=[['new','New request','＋'],['pending','Pending approvals','!'],['mine','My requests','▤'],['approved','My approvals','✓']].map(([key,label,icon])=>`<button type="button" data-request-tab="${key}" aria-pressed="${key==='new'}"><span class="request-tab-icon"><img src="${document.body.classList.contains('workspace-glass')?'/assets/home-icon-'+({new:'request-v3',pending:'calendar-v2',mine:'report-v2',approved:'sign-v2'}[key])+'.webp':'/assets/request/'+key+'-glossy-v1.webp'}" alt="" width="64" height="64"></span><strong>${label}</strong>${['pending','mine'].includes(key)?'<span class="request-alert request-card-alert" hidden aria-label="Requests awaiting your review">!</span>':''}<small data-count="${key}">${key==='new'?'Request New Access':'Loading…'}</small></button>`).join('');
+ tabs.innerHTML=[['new','New request','＋'],['pending','Pending approvals','!'],['mine','My requests','▤'],['approved','My approvals','✓']].map(([key,label,icon])=>`<button type="button" data-request-tab="${key}" aria-pressed="${key==='new'}"><span class="request-tab-icon"><img src="${document.body.classList.contains('workspace-glass')?'/assets/icons/'+({new:'request',pending:'calendar',mine:'report',approved:'sign'}[key])+'.svg':'/assets/request/'+key+'-glossy-v1.webp'}" alt="" width="64" height="64"></span><strong>${label}</strong>${['pending','mine'].includes(key)?'<span class="request-alert request-card-alert" hidden aria-label="Requests awaiting your review">!</span>':''}<small data-count="${key}">${key==='new'?'Request New Access':'Loading…'}</small></button>`).join('');
  content.before(tabs);document.querySelector('.my-approvals-entry')?.remove();
  const origin=document.createComment('request content home');content.before(origin);
  const dialog=document.createElement('dialog');dialog.className='request-manager uniform-shell';dialog.setAttribute('aria-label','Requests');dialog.innerHTML='<aside class="request-manager-sidebar"><nav class="request-manager-views" aria-label="Request categories"></nav><div class="request-manager-list"></div></aside><section class="request-manager-detail"><button type="button" class="request-manager-close" aria-label="Close requests">×</button><p class="request-manager-empty">Select a request to review its details.</p><div class="request-manager-detail-body"></div></section>';document.body.append(dialog);dialog.append(dialog.querySelector('.request-manager-close'));
@@ -103,6 +103,8 @@
   if(version!==inboxVersion)return;
   data.profileId=profile?.id||data.groups.map(group=>group.rows?.find(row=>row.viewerId)?.viewerId).find(Boolean);
   draw();
+  // The sign-in event above can arrive after the profile and hide the form; show it again.
+  if(profile&&active==='new')content.hidden=false;
   const requested=new URLSearchParams(location.search).get('request');
   if(requested&&!openedLink){
    const match=data.rows.find(({r})=>r.id===requested);

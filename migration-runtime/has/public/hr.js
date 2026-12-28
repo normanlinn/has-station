@@ -481,7 +481,7 @@
     // Keep the complete local design journey in preview mode, including Home → HR.
     document.querySelectorAll('a[href="/home"],a[href="/admin"]').forEach(link=>link.href+='?preview=1');
   }else if(window.firebase?.apps?.length){
-    const accountScript=document.createElement('script');accountScript.src='/flight-account.js?v=20261127-supervisor-personnel';document.head.append(accountScript);
+    const accountScript=document.createElement('script');accountScript.src='/flight-account.js?v=20261227-polish1';document.head.append(accountScript);
     firebase.auth().onAuthStateChanged(async current=>{user=current;$('#person-dialog').close();if(accountEditorHost){document.body.append($('#person-dialog'));$('#person-dialog').classList.remove('account-inline-editor');accountEditorHost=null;}permissionManager=false;personDirty=false;$('#person-dialog').classList.remove('hr-permission-manager');data={employees:[],accounts:[],access:null};loaded=false;render();if($('#hr-retry'))$('#hr-retry').hidden=true;if(user&&!hasChart)$('#hr-status').textContent='Loading People & Access…';if(!user){$('#hr-status').innerHTML='Sign in to view HR. <a href="/login.html">Sign in →</a>';return;}try{data=await api(undefined,organizationOnly?'':'?summary=1');loaded=true;populateScopes();chooseScope(organizationOnly?currentOrganizationScope():scope);openRequestedPerson();}catch(error){$('#hr-status').textContent=error.message;if($('#hr-retry'))$('#hr-retry').hidden=false;}});
     if($('#hr-retry'))$('#hr-retry').onclick=()=>location.reload();
   }else{$('#hr-status').innerHTML='Sign in to view HR. <a href="/login.html">Sign in →</a>';}

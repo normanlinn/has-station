@@ -1,6 +1,6 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
-const {createRequire}=require('node:module');
-const Database=createRequire('/var/www/has-station/migration-runtime/package.json')('better-sqlite3');
+
+const Database=require('better-sqlite3');
 const {createWelcomeDeliveryGuard,accountUsed}=require('../migration-runtime/has/server/welcomeDeliveryGuard.cjs');
 function fixture(){
  const db=new Database(':memory:'),security=new Database(':memory:');

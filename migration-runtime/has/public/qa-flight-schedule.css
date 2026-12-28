@@ -33,7 +33,7 @@
 .qa-flight-days>span{display:grid;place-items:center;height:19px;border-radius:4px;font-size:8px;font-weight:700;color:#a7b6c8;background:#f0f3f7;min-width:0}
 .qa-flight-days>.is-on{background:#ddf0d4;color:#3c7c31}.departure .qa-flight-days>.is-on{background:#dcecff;color:#286cac}
 .qa-flight-empty{padding:24px 10px;color:#7a90ac;font-size:12px;margin:0}
-#qa-flight-nav .art-icon{background:transparent url(/assets/qa-flight-schedule-v2.webp) center/contain no-repeat;box-shadow:none;filter:none}
+#qa-flight-nav .art-icon{background:transparent url(/assets/icons/calendar.svg) center/contain no-repeat;box-shadow:none;filter:none}
 @container(max-width:500px){.qa-flight-table-head,.qa-flight-card{grid-template-columns:52px minmax(114px,1fr) minmax(112px,1fr);gap:6px;padding-left:8px;padding-right:8px}.qa-flight-type,.qa-flight-table-head>span:nth-child(3){display:none}.qa-flight-mini{width:22px;height:22px;font-size:15px}.qa-flight-info{gap:5px}.qa-flight-info>strong{font-size:11px}.qa-flight-account{font-size:8px;padding:3px 4px}}
 @container(max-width:360px){.qa-flight-table-head,.qa-flight-card{grid-template-columns:52px minmax(0,1fr)}.qa-flight-table-head>span:last-child{display:none}.qa-flight-card{padding-top:9px;padding-bottom:9px;row-gap:8px}.qa-flight-days{grid-column:2/-1;max-width:230px}.qa-flight-info>strong{font-size:12px}.qa-flight-time{align-self:start;line-height:25px}.qa-flight-info{gap:8px}.qa-flight-mini{width:25px;height:25px}.qa-flight-account{font-size:9px}}
 @media(max-width:700px){.qa-flight-columns{grid-template-columns:1fr;gap:18px}.qa-flight-toolbar{flex-wrap:wrap;gap:6px}.qa-station-tabs{flex:1;gap:6px}.qa-station-tabs button{min-width:52px;padding:12px 7px}.qa-airline-filter{padding:7px 8px}#qa-flight-status{line-height:1.6}}
@@ -44,8 +44,8 @@
 .qa-flight-table-head,.qa-flight-card{grid-template-columns:76px 132px 56px 80px minmax(140px,1fr);gap:8px;padding-left:36px;padding-right:12px}
 .qa-flight-info{gap:9px}
 .qa-flight-mini{width:32px;height:27px;flex:0 0 32px;border-radius:0;background-color:transparent;box-shadow:none;transform:none;background-position:center;background-repeat:no-repeat;background-size:contain}
-.qa-flight-mini.arrival{background-image:url(/assets/flight-arrival-3d-v3.webp)}
-.qa-flight-mini.departure{background-image:url(/assets/flight-departure-3d-v3.webp)}
+.qa-flight-mini.arrival{background-image:url(/assets/icons/arrival.svg)}
+.qa-flight-mini.departure{background-image:url(/assets/icons/departure.svg)}
 .qa-flight-info>strong{font-size:12px;letter-spacing:.1px}
 .qa-flight-airline{display:flex;align-items:center;justify-content:flex-start;min-width:0}
 .qa-flight-account{display:inline-block;min-width:24px;box-sizing:border-box;text-align:center;font-size:9px;padding:4px 6px}

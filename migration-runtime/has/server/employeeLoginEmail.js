@@ -1,6 +1,6 @@
 const normal=value=>String(value??'').trim().toLowerCase();
 const fail=(message,status=400)=>{throw Object.assign(Error(message),{status});};
-function createLoginEmailSync({store,directory,save}){
+function createLoginEmailSync({store,directory,save,allowed=req=>require('./serverOwners').isOwner(req.employeeAdmin)}){
  const db=store.db,busy=new Set();
  db.exec('CREATE TABLE IF NOT EXISTS employee_login_email_pending(employee_id TEXT PRIMARY KEY,uid TEXT NOT NULL,old_email TEXT NOT NULL,new_email TEXT NOT NULL UNIQUE,actor TEXT NOT NULL,at TEXT NOT NULL)');
  db.exec('CREATE TABLE IF NOT EXISTS employee_login_email_audit(id INTEGER PRIMARY KEY,employee_id TEXT NOT NULL,uid TEXT NOT NULL,old_email TEXT NOT NULL,new_email TEXT NOT NULL,actor TEXT NOT NULL,at TEXT NOT NULL)');
@@ -15,7 +15,7 @@ function createLoginEmailSync({store,directory,save}){
   const email=normal(changes.username),previous=normal(row?.loginId);
   // Existing aliases can remain until explicitly changed.
   if(email===previous)return save(req);
-  if(!require('./serverOwners').isOwner(req.employeeAdmin))fail('Only the system owner can change login emails.',403);
+  if(!allowed(req))fail('Only the system owner can change login emails.',403);
   if(!row)fail('Employee no longer exists.',409);
   if(!email||email.length>254||!/^[a-z0-9][a-z0-9._+-]*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/i.test(email))fail('Enter a complete email address for the login email.');
   if(require('./employees').ADMIN_EMAILS.has(normal(row.loginId))||require('./employees').ADMIN_EMAILS.has(email))fail('Owner and administrator login emails cannot be changed here.',403);

@@ -38,16 +38,16 @@
  dialog.querySelectorAll('[name=time]').forEach(input=>input.onblur=()=>{input.value=input.value.trim().replace(/^(\d{2})(\d{2})$/,'$1:$2');});
 dialog.querySelectorAll('[data-remove-pair]').forEach(b=>b.onclick=()=>{b.closest('[data-pair-id]').remove();scheduleDirty=true;summary();});summary();}
  async function reloadSchedule(){scheduleData=undefined;currentScope={};scheduleDirty=false;$('schedule-pairs').replaceChildren();$('add-schedule-pair').disabled=true;summary();$('save-schedule').disabled=true;$('schedule-status').textContent='Loading saved schedule…';try{scheduleData=await apiJson(configPath);confirmButton.textContent='Confirm next season';confirmButton.title=scheduleData.season?.start||'';confirmButton.hidden=!scheduleData.season||scheduleData.season.days>7;currentScope=scheduleData.scopes?.[0]||{};$('config-current-account').textContent=currentScope.station+' / '+currentScope.account;$('schedule-pairs').innerHTML=scheduleData.pairs.map(schedulePair).join('');scheduleDirty=false;bindPairs();$('schedule-status').textContent=scheduleData.pairs.length?'Saved schedule loaded.':'No schedules configured. Add a flight pair to begin.';}catch(error){$('schedule-status').textContent=error.message;}finally{$('save-schedule').disabled=!scheduleData;$('add-schedule-pair').disabled=!scheduleData;}}
- $('has-config-button').onclick=async()=>{let {station,account}=$('has-config-button').dataset;if(!station||!account){const context=await apiJson('/has-pbb-api/context');({station,account}=context.employee);}configPath='/has-pbb-api/dashboard/config'+(station&&account?'?'+new URLSearchParams({station,account}):'');pbbData=undefined;monthData=null;monthShown='';pbbSelected='';pbbDirty=false;$('config-pbb').classList.remove('has-pbb-editing');if(!dialog.open)dialog.showModal();
+ $('has-config-button').onclick=async()=>{let {station,account}=$('has-config-button').dataset;if(!station||!account){const context=await apiJson('/has-pbb-api/context');({station,account}=context.employee);}configPath='/has-pbb-api/dashboard/config'+(station&&account?'?'+new URLSearchParams({station,account}):'');pbbData=undefined;monthData=null;monthShown='';monthDay='';dayPanel()?.clear();pbbSelected='';pbbDirty=false;$('config-pbb').classList.remove('has-pbb-editing');if(!dialog.open)dialog.showModal();
   // With Modify Flights but not the flight configuration permission, only that page opens.
-  const daysOnly=$('has-config-button').dataset.daysOnly==='1';dialog.querySelectorAll('[data-config-tab]').forEach(button=>button.hidden=daysOnly&&button.dataset.configTab!=='days');
+  const daysOnly=$('has-config-button').dataset.daysOnly==='1';loadMonthAccounts();dialog.querySelectorAll('[data-config-tab]').forEach(button=>button.hidden=daysOnly&&button.dataset.configTab!=='days');
   if(daysOnly){setTab('days');await loadMonth();return;}
   setTab('flights');await reloadSchedule();};
- $('close-schedule').onclick=()=>{if(!scheduleSaving&&!pbbSaving&&(!(scheduleDirty||pbbDirty)||confirm('Discard unsaved configuration changes?'))){dialog.close();scheduleDirty=false;pbbDirty=false;}};
+ $('close-schedule').onclick=()=>{if(!scheduleSaving&&!pbbSaving&&!dayPanel()?.saving()&&(!(scheduleDirty||pbbDirty||dayPanel()?.dirty())||confirm('Discard unsaved configuration changes?'))){dayPanel()?.clear();dialog.close();scheduleDirty=false;pbbDirty=false;}};
  const outsideDialog=event=>{const rect=dialog.getBoundingClientRect();return event.target===dialog&&(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom);};
  let backdropPress=false;dialog.addEventListener('pointerdown',event=>{backdropPress=outsideDialog(event);});
  dialog.addEventListener('click',event=>{if(backdropPress&&outsideDialog(event))$('close-schedule').onclick();backdropPress=false;});
- dialog.oncancel=event=>{if(scheduleSaving||pbbSaving||(scheduleDirty||pbbDirty)&&!confirm('Discard unsaved schedule changes?'))event.preventDefault();};
+ dialog.oncancel=event=>{if(scheduleSaving||pbbSaving||dayPanel()?.saving()||(scheduleDirty||pbbDirty||dayPanel()?.dirty())&&!confirm('Discard unsaved schedule changes?'))event.preventDefault();};
  $('reload-schedule').onclick=()=>{if(!scheduleDirty||confirm('Discard unsaved schedule changes?'))reloadSchedule();};
  $('add-schedule-pair').onclick=()=>{$('schedule-pairs').insertAdjacentHTML('beforeend',schedulePair({station:currentScope.station,account:currentScope.account}));scheduleDirty=true;bindPairs();};
  function summary(){const pairs=[...dialog.querySelectorAll('[data-pair-id]')];let arrivals=0,departures=0;for(const pair of pairs){const count=leg=>pair.querySelectorAll('[data-leg='+leg+'] input[type=checkbox]:checked').length;const inbound=count('inbound'),outbound=count('outbound');arrivals+=inbound;departures+=outbound;pair.querySelector('.pair-frequency').textContent=inbound+' arrivals · '+outbound+' departures / week';for(const leg of ['inbound','outbound'])pair.querySelector('[data-leg='+leg+'] .leg-frequency').textContent=count(leg)+' / week';}$('schedule-arrivals').textContent=arrivals;$('schedule-departures').textContent=departures;$('schedule-accounts').textContent=new Set(pairs.map(pair=>[pair.dataset.station,pair.dataset.account].join('/')).filter(value=>value!=='/')).size;}
@@ -60,32 +60,58 @@ dialog.querySelectorAll('[data-remove-pair]').forEach(b=>b.onclick=()=>{b.closes
  function setTab(tab){
   if(scheduleSaving||pbbSaving)return;
   $('config-flights').hidden=tab!=='flights';$('config-pbb').hidden=tab!=='pbb';$('config-days').hidden=tab!=='days';
+  dialog.dataset.tab=tab;
   $('schedule-title').textContent={flights:'Flight Configuration',pbb:'Employees',days:'Modify Flights'}[tab];
   dialog.querySelectorAll('[data-config-tab]').forEach(button=>{if(button.dataset.configTab===tab)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});
  }
- dialog.querySelectorAll('[data-config-tab]').forEach(button=>button.onclick=async()=>{setTab(button.dataset.configTab);if(button.dataset.configTab==='pbb'&&!pbbData)await loadPbb();if(button.dataset.configTab==='days')await loadMonth();});
- // Modify Flights: one month of this account; a click on a day opens the same box as the PBB coverage calendar.
- let monthData=null,monthShown='',monthLoad=0;
+ dialog.querySelectorAll('[data-config-tab]').forEach(button=>button.onclick=async()=>{if(button.getAttribute('aria-current')==='page'||!leaveDay())return;setTab(button.dataset.configTab);if(button.dataset.configTab==='flights'&&scheduleStale){scheduleStale=false;await reloadSchedule();}if(button.dataset.configTab==='pbb'&&!pbbData)await loadPbb();if(button.dataset.configTab==='days')await loadMonth();});
+ // Modify Flights: one month of this account on the left, the flights of the selected day (pbb-day-panel.js) on the right.
+ let monthData=null,monthShown='',monthDay='',monthLoad=0,monthView='summary',monthAccounts=[],scheduleStale=false,panel=null;
+ const FLIGHT_ICONS={arrival:'/assets/pbb/modify-flights-arrival-v1.png',departure:'/assets/pbb/modify-flights-departure-v1.png'};
+ const dayPanel=()=>panel||(panel=window.pbbDayPanel?.create($('flight-day-panel'),{icons:FLIGHT_ICONS,onChange:data=>{monthData=data;drawMonth();window.dispatchEvent(new Event('has-pbb-schedule-updated'));}})||null);
+ const leaveDay=()=>{if(dayPanel()?.saving()||dayPanel()?.dirty()&&!confirm('Discard unsaved flight changes?'))return false;dayPanel()?.clear();return true;};
  const monthScope=()=>{const query=new URLSearchParams(configPath.split('?')[1]||'');return {station:query.get('station')||currentScope.station||'',account:query.get('account')||currentScope.account||''};};
+ function drawMonthAccounts(){
+  const scope=monthScope(),key=a=>a.station+' / '+a.account,options=monthAccounts.some(a=>key(a)===key(scope))?monthAccounts:[scope,...monthAccounts];
+  $('config-days-account').innerHTML=options.map(a=>`<option value="${esc(JSON.stringify({station:a.station,account:a.account}))}" ${key(a)===key(scope)?'selected':''}>${esc(key(a))}</option>`).join('');$('config-days-account').disabled=options.length<2;
+ }
+ // The same accounts as in the account switch of the Jet Bridge page.
+ async function loadMonthAccounts(){
+  drawMonthAccounts();
+  try{const {accounts}=await apiJson('/has-pbb-api/context?'+new URLSearchParams(monthScope()));monthAccounts=(accounts||[]).filter(a=>![a.station,a.account].some(part=>/^(HQ|HEADQUARTERS?)$/i.test(String(part||'').trim()))&&!(a.station==='LAX'&&['CBS','OPS'].includes(a.account)));drawMonthAccounts();}catch{}
+ }
+ $('config-days-account').onchange=event=>{
+  if(!leaveDay()||(scheduleDirty||pbbDirty)&&!confirm('Discard unsaved configuration changes?')){drawMonthAccounts();return;}
+  // Employees and Flight Config follow to this account when they are opened next.
+  configPath='/has-pbb-api/dashboard/config?'+new URLSearchParams(JSON.parse(event.target.value));scheduleDirty=false;pbbDirty=false;pbbData=undefined;pbbSelected='';scheduleStale=true;monthData=null;loadMonth();
+ };
  async function loadMonth(){
-  const generation=++monthLoad,scope=monthScope();$('config-days-account').textContent=scope.station+' / '+scope.account;$('flight-month-status').textContent=monthData?'':'Loading flights…';
-  try{const data=await apiJson('/has-pbb-api/dashboard/flight-days?'+new URLSearchParams({...scope,...(monthShown?{month:monthShown}:{})}));if(generation!==monthLoad)return;monthData=data;monthShown=data.month;drawMonth();$('flight-month-status').textContent=data.canMarkFlights?'Click a day to cancel or add a flight or change its aircraft. Changes also show in QA · PBB.':'You need the Modify Flights permission for this account to change flights.';}
-  catch(error){if(generation!==monthLoad)return;monthData=null;$('flight-month').replaceChildren();$('flight-month-status').textContent=error.message;}
+  const generation=++monthLoad,scope=monthScope();drawMonthAccounts();if(!monthData){$('flight-month').replaceChildren();dayPanel()?.show(null);}$('flight-month-status').textContent=monthData?'':'Loading flights…';
+  try{const data=await apiJson('/has-pbb-api/dashboard/flight-days?'+new URLSearchParams({...scope,...(monthShown?{month:monthShown}:{})}));if(generation!==monthLoad)return;monthData=data;monthShown=data.month;
+   if(!monthDay.startsWith(monthShown))monthDay=data.today.startsWith(monthShown)?data.today:monthShown+'-01';
+   drawMonth();dayPanel()?.show(monthData,monthDay);$('flight-month-status').textContent=data.canMarkFlights?'Changes are for the selected day only and also show in QA · PBB.':'You need the Modify Flights permission for this account to change flights.';}
+  catch(error){if(generation!==monthLoad)return;monthData=null;$('flight-month').replaceChildren();dayPanel()?.show(null);$('flight-month-status').textContent=error.message;}
  }
  function drawMonth(){
   const [year,month]=monthShown.split('-').map(Number),first=new Date(Date.UTC(year,month-1,1)),total=new Date(Date.UTC(year,month,0)).getUTCDate();
   $('flight-month-title').textContent=first.toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'UTC'});
   const cells=Array.from({length:total},(_,i)=>{const date=monthShown+'-'+String(i+1).padStart(2,'0');let off=0,added=0,aircraft=0;
-   const lists=['arrival','departure'].map(type=>{const flights=pbbDayFlights.flightsOn(monthData,date,type).map(f=>({...f,off:!!pbbDayFlights.offMark(monthData,date,f)}));off+=flights.filter(f=>f.off).length;added+=flights.filter(f=>f.extra&&!f.off).length;aircraft+=flights.filter(f=>!f.extra&&!f.off&&pbbDayFlights.aircraftMark(monthData,date,f)).length;
-    return {active:flights.filter(f=>!f.off).length,html:`<span class="is-${type}">${flights.map(f=>`<i class="${f.off?'is-off':''}">${f.extra?'+':''}${esc(f.flightNo)}</i>`).join('')}</span>`};});
+   const lists=['arrival','departure'].map(type=>{const flights=pbbDayFlights.flightsOn(monthData,date,type).map(f=>({...f,off:!!pbbDayFlights.offMark(monthData,date,f)})),active=flights.filter(f=>!f.off).length;off+=flights.length-active;added+=flights.filter(f=>f.extra&&!f.off).length;aircraft+=flights.filter(f=>!f.extra&&!f.off&&pbbDayFlights.aircraftMark(monthData,date,f)).length;
+    const name=type==='arrival'?'Arrival':'Departure',icon=`<img src="${FLIGHT_ICONS[type]}" alt="">`;
+    return {active,html:monthView==='numbers'?(flights.length?`<span class="flight-day-numbers is-${type}">${icon}<span>${flights.map(f=>`<i class="${f.off?'is-off':''}">${f.extra?'+':''}${esc(f.flightNo)}</i>`).join('')}</span></span>`:''):`<span class="flight-day-chip is-${type}${active?'':' is-none'}">${icon}<span>${active}<span class="is-long"> ${name}${active===1?'':'s'}</span><span class="is-short"> ${name.slice(0,3)}</span></span></span>`};});
    const change=[off?'−'+off:'',added?'+'+added:'',aircraft?'A/C':''].filter(Boolean).join(' '),label=new Date(date+'T12:00:00Z').toLocaleDateString('en-US',{month:'long',day:'numeric',timeZone:'UTC'})+', '+lists[0].active+' arrivals, '+lists[1].active+' departures'+(off?', '+off+' not operating':'')+(added?', '+added+' added':'')+(aircraft?', aircraft changed on '+aircraft:'');
-   return `<button type="button" data-flight-day="${date}" class="${date===monthData.today?'is-today':''}${change?' is-changed':''}" aria-label="${esc(label)}"><b>${i+1}${change?`<em>${change}</em>`:''}</b><span class="flight-month-list">${lists.map(x=>x.html).join('')}</span><span class="flight-month-count">${lists[0].active}/${lists[1].active}</span></button>`;});
+   return `<button type="button" data-flight-day="${date}" class="${date===monthData.today?'is-today':''}${change?' is-changed':''}" aria-pressed="${date===monthDay}" aria-label="${esc(label)}"><b>${i+1}${change?`<em>${change}</em>`:''}</b>${lists.map(x=>x.html).join('')}</button>`;});
   // Weeks start on Friday, like the PBB coverage calendar.
-  $('flight-month').innerHTML=['Fri','Sat','Sun','Mon','Tue','Wed','Thu'].map(day=>`<span>${day}</span>`).join('')+'<span></span>'.repeat((first.getUTCDay()+2)%7)+cells.join('');
+  $('flight-month').innerHTML=['Fri','Sat','Sun','Mon','Tue','Wed','Thu'].map(day=>`<span>${day}</span>`).join('')+'<span class="is-blank"></span>'.repeat((first.getUTCDay()+2)%7)+cells.join('');
  }
- dialog.querySelectorAll('[data-flight-month]').forEach(button=>button.onclick=()=>{if(!monthShown)return;const [year,month]=monthShown.split('-').map(Number);monthShown=new Date(Date.UTC(year,month-1+Number(button.dataset.flightMonth),1)).toISOString().slice(0,7);loadMonth();});
- $('flight-month').onclick=event=>{const day=event.target.closest('[data-flight-day]')?.dataset.flightDay;if(!day||!monthData)return;
-  pbbDayFlights.open(monthData,day,{onChange:data=>{monthData=data;drawMonth();window.dispatchEvent(new Event('has-pbb-schedule-updated'));},onClose:()=>$('flight-month').querySelector(`[data-flight-day="${day}"]`)?.focus()});};
+ function pickDay(day){monthDay=day;$('flight-month').querySelectorAll('[data-flight-day]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.flightDay===day)));dayPanel()?.show(monthData,day);}
+ dialog.querySelectorAll('[data-flight-month]').forEach(button=>button.onclick=()=>{if(!monthShown||!leaveDay())return;const [year,month]=monthShown.split('-').map(Number);monthShown=new Date(Date.UTC(year,month-1+Number(button.dataset.flightMonth),1)).toISOString().slice(0,7);loadMonth();});
+ $('flight-month-today').onclick=()=>{if(!monthData||!leaveDay())return;const today=monthData.today;if(today.startsWith(monthShown)){pickDay(today);return;}monthShown=today.slice(0,7);monthDay=today;loadMonth();};
+ dialog.querySelectorAll('[data-flight-view]').forEach(button=>button.onclick=()=>{monthView=button.dataset.flightView;dialog.querySelectorAll('[data-flight-view]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));if(monthData)drawMonth();});
+ $('flight-month').onclick=event=>{const day=event.target.closest('[data-flight-day]')?.dataset.flightDay;if(!day||!monthData||day!==monthDay&&!leaveDay())return;
+  if(day!==monthDay)pickDay(day);
+  // On a phone the day's flights are below the calendar.
+  if(window.matchMedia('(max-width:1000px)').matches)$('flight-day-panel').scrollIntoView({behavior:'smooth',block:'start'});};
  const pbbPath=()=>'/employee-admin-api/pbb'+(configPath.includes('?')?'?'+configPath.split('?')[1]:'');
  const training=row=>!!window.pbbTerminalLicense?.trainingStation(row?.station);
  function certificateSummary(row){if(training(row))return pbbTerminalLicense.trainingConfirmed(row)?'<span class="has-pbb-certificate has-pbb-training"><span><small>PBB training</small><b class="is-valid">'+esc(pbbTerminalLicense.TRAINING_LABEL)+'</b></span></span>':'<span class="has-pbb-no-certificate">Training completion not confirmed</span>';return [['TBIT',row.pbbId,row.pbbExpiry],['MSC',row.pbbMscId,row.pbbMscExpiry]].filter(([,id,date])=>id||date).map(([type,id,date])=>{const valid=/^\d{4}-\d{2}-\d{2}$/.test(date||'');const expiry=valid?new Date(date+'T12:00:00Z'):null;const label=expiry?expiry.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}):'Not set';const today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()),state=valid&&window.pbbQualificationStatus?window.pbbQualificationStatus(date,today,3):(expiry&&date<today?'expired':'');return '<span class="has-pbb-certificate"><span><small>'+type+' PBB ID</small><b>'+esc(id||'Not set')+'</b></span><span><small>Valid until</small><b class="'+(state==='expired'?'is-expired':'is-valid')+'">'+esc(label)+(state==='warning'?'<span class="pbb-expire-soon-badge"><span aria-hidden="true">!</span>Expire Soon</span>':'')+'</b></span></span>';}).join('')||'<span class="has-pbb-no-certificate">No PBB certificate recorded</span>';}

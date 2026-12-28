@@ -50,8 +50,8 @@
 /* Dimensional aircraft with transparent edges. */
 #home-flight-panel .home-flight-metric-icon{width:48px;height:48px;background:transparent!important;border-radius:0}
 #home-flight-panel .home-flight-metric-icon svg{display:none}
-#home-flight-panel .home-flight-metric--arrival .home-flight-metric-icon{background:transparent url(/assets/flight-arrival-3d-v3.webp) center/contain no-repeat!important}
-#home-flight-panel .home-flight-metric--departure .home-flight-metric-icon{background:transparent url(/assets/flight-departure-3d-v3.webp) center/contain no-repeat!important}
+#home-flight-panel .home-flight-metric--arrival .home-flight-metric-icon{background:transparent url(/assets/icons/arrival.svg) center/contain no-repeat!important}
+#home-flight-panel .home-flight-metric--departure .home-flight-metric-icon{background:transparent url(/assets/icons/departure.svg) center/contain no-repeat!important}
 
 #home-flight-panel .home-flight-metric-icon{filter:none!important;box-shadow:none!important}
 

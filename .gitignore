@@ -9,3 +9,4 @@ firebase-debug.log
 private-migration/
 *.tar.gz
 data/
+/preview.html

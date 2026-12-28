@@ -12,6 +12,8 @@ function parseWorkspaceAccount(value){
   if(value==null||value==='')return null;
   let scope;
   try{scope=typeof value==='string'?JSON.parse(value):value;}catch{throw Object.assign(Error('Invalid workspace account.'),{status:400});}
+  // The app sends the Main account as it is; for station-only people (Safety Advocate, managers) it has no account, so none is chosen yet.
+  if(typeof scope?.station==='string'&&scope.station.trim()&&scope.account==='')return null;
   if(!scope||typeof scope.station!=='string'||typeof scope.account!=='string'||!String(scope.station).trim()||!String(scope.account).trim())throw Object.assign(Error('Invalid workspace account.'),{status:400});
   return groups.scope(scope);
 }

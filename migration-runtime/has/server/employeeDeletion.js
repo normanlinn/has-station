@@ -2,9 +2,32 @@ const model=require('../public/organization-model');
 const {createAccountStatus}=require('./employeeAccountStatus');
 const normalize=value=>String(value||'').trim().toLowerCase();
 const fail=(message,status=400)=>{throw Object.assign(Error(message),{status});};
+const prepareDeletion=db=>db.exec('CREATE TABLE IF NOT EXISTS employee_deleted_profiles(employee_id TEXT PRIMARY KEY,data TEXT NOT NULL,actor TEXT NOT NULL,at TEXT NOT NULL); CREATE TABLE IF NOT EXISTS employee_deleted_account_users(uid TEXT PRIMARY KEY,employee_id TEXT NOT NULL,at TEXT NOT NULL)');
+// Removes the profile and what belongs to it, inside the caller's transaction. Records that only name the
+// employee (PBB checklists, requests, audit) stay. People who reported to them move to `parent`.
+function deleteProfileRecords(db,{id,profileIds,uids,parent,actor}){
+  const exists=name=>Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(name));
+  const latest=JSON.parse(db.prepare('SELECT data FROM pbb_employees WHERE singleton=1').get().data),at=new Date().toISOString();
+  db.prepare('INSERT OR REPLACE INTO employee_deleted_profiles VALUES(?,?,?,?)').run(id,JSON.stringify({deleted:true}),actor,at);
+  for(const uid of uids)db.prepare('INSERT OR REPLACE INTO employee_deleted_account_users VALUES(?,?,?)').run(uid,id,at);
+  latest.employees=latest.employees.filter(person=>!profileIds.has(person.id)).map(person=>({...person,...(profileIds.has(person.reportsTo)?{reportsTo:parent}:{}),...(person.membershipReporting?{membershipReporting:person.membershipReporting.map(scope=>({...scope,...(profileIds.has(scope.reportsTo)?{reportsTo:parent}:{})}))}:{})}));
+  latest.revision++;latest.updatedAt=at;latest.updatedBy=actor;db.prepare('UPDATE pbb_employees SET data=? WHERE singleton=1').run(JSON.stringify(latest));
+  for(const profileId of profileIds){
+   for(const table of ['employee_reporting','employee_membership_reporting'])if(exists(table))db.prepare('UPDATE '+table+' SET manager_id=? WHERE manager_id=?').run(parent,profileId);
+   for(const table of ['employee_accounts','employee_reporting','employee_membership_reporting','employee_organization_nodes','employee_workspace_access','employee_avatars','employee_account_status_users','employee_permission_overrides','personal_access_settings','employee_login_email_pending'])if(exists(table))db.prepare('DELETE FROM '+table+' WHERE employee_id=?').run(profileId);
+   // Keep alias IDs for historical references, but discard copied personal profiles.
+   if(exists('employee_profile_merges'))db.prepare("UPDATE employee_profile_merges SET source_snapshot='{}' WHERE source_employee_id=? OR target_employee_id=?").run(profileId,profileId);
+   if(exists('employee_deleted_profiles'))db.prepare("UPDATE employee_deleted_profiles SET data=? WHERE employee_id=?").run(JSON.stringify({deleted:true}),profileId);
+  }
+  for(const uid of uids){
+   for(const table of ['employee_accounts','employee_link_attempts','notification_tokens','approval_push_outbox','hr_notification_messages','pbb_guest_sessions','account_welcome_mail'])if(exists(table))db.prepare('DELETE FROM '+table+' WHERE uid=?').run(uid);
+   // Preserve operation IDs against replay without retaining the original provisioning payload.
+   if(exists('employee_account_creation'))db.prepare("UPDATE employee_account_creation SET email='',intent='{}',status='deleted',lease_until=0,lease_token='' WHERE uid=?").run(uid);
+  }
+}
 function createEmployeeDeletion({store,directory,rows,onChange=()=>{},deleteLoginCredentials=()=>{}}){
  const db=store.db,exists=name=>Boolean(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(name)),busy=new Set();
- db.exec('CREATE TABLE IF NOT EXISTS employee_deleted_profiles(employee_id TEXT PRIMARY KEY,data TEXT NOT NULL,actor TEXT NOT NULL,at TEXT NOT NULL); CREATE TABLE IF NOT EXISTS employee_deleted_account_users(uid TEXT PRIMARY KEY,employee_id TEXT NOT NULL,at TEXT NOT NULL)');
+ prepareDeletion(db);
  const status=createAccountStatus({store,directory,onChange});
  async function remove(body,actor,access){
   const all=rows(),row=all.find(person=>person.id===body.id),current=store.get();
@@ -21,27 +44,12 @@ function createEmployeeDeletion({store,directory,rows,onChange=()=>{},deleteLogi
    await status.change(current.employees.find(person=>person.id===row.id),true,actor);
    try{for(const uid of uids){await directory.remove(uid);if(directory.get&&await directory.get(uid))throw Error('Firebase account still exists');await deleteLoginCredentials(uid,actor);}}catch(error){throw Object.assign(Error('The employee remains blocked. Login account or credential cleanup failed; retry deleting this employee.'),{status:502});}
    db.transaction(()=>{
-    const latest=JSON.parse(db.prepare('SELECT data FROM pbb_employees WHERE singleton=1').get().data),target=latest.employees.find(person=>person.id===row.id);if(!target)fail('Employee no longer exists.',409);
-    const at=new Date().toISOString(),parent=all.some(person=>person.id===row.reportsTo&&person.id!==row.id)?row.reportsTo:'';
-    db.prepare('INSERT OR REPLACE INTO employee_deleted_profiles VALUES(?,?,?,?)').run(row.id,JSON.stringify({deleted:true}),actor,at);
-    for(const uid of uids)db.prepare('INSERT OR REPLACE INTO employee_deleted_account_users VALUES(?,?,?)').run(uid,row.id,at);
-    latest.employees=latest.employees.filter(person=>!profileIds.has(person.id)).map(person=>({...person,...(profileIds.has(person.reportsTo)?{reportsTo:parent}:{}),...(person.membershipReporting?{membershipReporting:person.membershipReporting.map(scope=>({...scope,...(profileIds.has(scope.reportsTo)?{reportsTo:parent}:{})}))}:{})}));
-    latest.revision++;latest.updatedAt=at;latest.updatedBy=actor;db.prepare('UPDATE pbb_employees SET data=? WHERE singleton=1').run(JSON.stringify(latest));
-    for(const id of profileIds){
-     for(const table of ['employee_reporting','employee_membership_reporting'])if(exists(table))db.prepare('UPDATE '+table+' SET manager_id=? WHERE manager_id=?').run(parent,id);
-     for(const table of ['employee_accounts','employee_reporting','employee_membership_reporting','employee_organization_nodes','employee_workspace_access','employee_avatars','employee_account_status_users','employee_permission_overrides','personal_access_settings','employee_login_email_pending'])if(exists(table))db.prepare('DELETE FROM '+table+' WHERE employee_id=?').run(id);
-     // Keep alias IDs for historical references, but discard copied personal profiles.
-     if(exists('employee_profile_merges'))db.prepare("UPDATE employee_profile_merges SET source_snapshot='{}' WHERE source_employee_id=? OR target_employee_id=?").run(id,id);
-     if(exists('employee_deleted_profiles'))db.prepare("UPDATE employee_deleted_profiles SET data=? WHERE employee_id=?").run(JSON.stringify({deleted:true}),id);
-    }
-    for(const uid of uids){
-     for(const table of ['employee_accounts','employee_link_attempts','notification_tokens','approval_push_outbox','hr_notification_messages','pbb_guest_sessions','account_welcome_mail'])if(exists(table))db.prepare('DELETE FROM '+table+' WHERE uid=?').run(uid);
-     // Preserve operation IDs against replay without retaining the original provisioning payload.
-     if(exists('employee_account_creation'))db.prepare("UPDATE employee_account_creation SET email='',intent='{}',status='deleted',lease_until=0,lease_token='' WHERE uid=?").run(uid);
-    }
+    const latest=JSON.parse(db.prepare('SELECT data FROM pbb_employees WHERE singleton=1').get().data);if(!latest.employees.some(person=>person.id===row.id))fail('Employee no longer exists.',409);
+    const parent=all.some(person=>person.id===row.reportsTo&&person.id!==row.id)?row.reportsTo:'';
+    deleteProfileRecords(db,{id:row.id,profileIds,uids,parent,actor});
    })();try{onChange();}catch{}return {id:row.id,name:row.name};
   }finally{busy.delete(row.id);}
  }
  return {remove};
 }
-module.exports={createEmployeeDeletion};
+module.exports={createEmployeeDeletion,deleteProfileRecords,prepareDeletion};

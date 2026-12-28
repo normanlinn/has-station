@@ -25,13 +25,13 @@ test('a code alone finds its account, tolerates spacing and case, is replaced by
  const other=codes.issue('other@hallmark-aviation.com',{now:3000});assert.equal(codes.find(other,4000),'other@hallmark-aviation.com');
 });
 
-test('hallmark welcome email has the code, three steps and no links; other domains keep the button',()=>{
+test('hallmark welcome email has the code, app and website steps and no links; other domains keep the button',()=>{
  const coded=renderAccountWelcome({name:'Pat',to:'pat@hallmark-aviation.com',station:'JFK',account:'VS',setupCode:'ABCD-EFGH',passwordSetupLink:'https://x.test/pw',verificationEntryLink:'https://has-station.com/verify-email.html#v'});
  assert.match(coded.html,/ABCD-EFGH/);assert.match(coded.text,/Setup code: ABCD-EFGH/);assert.match(coded.text.replace(/\u200b/g,''),/has-station\.com\/setup/);
  assert.match(coded.text,/has-station\u200b\.com\/\u200bsetup/);
  assert.match(coded.html,/<span dir="ltr" style="color:#ea580c !important;font-weight:bold;text-decoration:none !important">www&#8203;\.has-station&#8203;\.com\/&#8203;setup<\/span>/);
  assert.doesNotMatch(coded.html,/has-station\.com\/setup/);
- assert.match(coded.text,/\n3\. /);assert.doesNotMatch(coded.text,/\n4\. /);
+ assert.match(coded.text,/IPHONE: SET UP IN THE APP\n1\. /);assert.match(coded.text,/USE THE WEBSITE\n/);
  assert.doesNotMatch(coded.html,/<a\s/i);assert.doesNotMatch(coded.html+coded.text,/https?:\/\//);assert.doesNotMatch(coded.html,/__SETUP_CODE__/);
  const normal=renderAccountWelcome({name:'Pat',to:'pat@gmail.com',station:'JFK',account:'VS',passwordSetupLink:'https://x.test/pw',verificationEntryLink:'https://has-station.com/verify-email.html#v'});
  assert.match(normal.html,/Verify email &amp; set password/);assert.doesNotMatch(normal.text,/Setup code/);
@@ -79,3 +79,17 @@ test('reminders, verification resends and removal warnings send Hallmark people 
  const other=sentMail();await createVerificationMailer({firebase:fakeFirebase('pat@gmail.com'),getClient:other.getClient})('pat@gmail.com',{reminder:true});
  assert.match(readable(other.sent[0]),/https:\/\/has-station\.com\/verify-email\.html#/);assert.doesNotMatch(readable(other.sent[0]),/Setup code/);
 });
+
+test('Welcome Emails bring in the iPhone app; reminders keep the website steps',()=>{
+ const origin='https://has-station.com';
+ const hallmark={name:'Pat',to:'pat@hallmark-aviation.com',station:'JFK',account:'VS',setupCode:'ABCD-EFGH'},personal={name:'Pat',to:'pat@gmail.com',station:'JFK',account:'VS',verificationEntryLink:'https://has-station.com/verify-email.html#v'};
+ const coded=renderAccountWelcome(hallmark,origin);
+ assert.match(coded.text,/Setup code: ABCD-EFGH/);assert.match(coded.html,/ABCD-EFGH/);
+ for(const part of [coded.html,coded.text])for(const words of [/App Store/,/Has Station/,/Enter setup code/,/no Android app yet/])assert.match(part,words);
+ assert.doesNotMatch(coded.html,/<a\s/i);assert.doesNotMatch(coded.html+coded.text,/https?:\/\/|__|\*\*|has-station\.com\/setup/);
+ const linked=renderAccountWelcome(personal,origin);
+ assert.match(linked.html,/<a href="https:\/\/apps\.apple\.com\/us\/app\/has-station\/id6851380263"/);assert.match(linked.text,/apps\.apple\.com/);assert.match(linked.html,/no Android app yet/);assert.match(linked.html,/Verify email &amp; set password/);
+ // Reminders and warnings keep the website steps.
+ assert.doesNotMatch(codes.renderSetupCodeEmail({email:'pat@hallmark-aviation.com',code:'ABCD-EFGH'}).html,/App Store/);
+});
+

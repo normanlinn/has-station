@@ -27,12 +27,13 @@ import { createVerificationMailer, registerVerificationResend } from './verifica
 import { createWelcomeReminders } from './welcome-reminders.js';
 import { createUnverifiedCleanup, createLoginRemover } from './unverified-cleanup.js';
 import { createCleanupMailers } from './unverified-cleanup-mail.js';
-import { createEmailCodeMailer } from './email-code-mail.js';
+import { createEmailCodeMailer, createLoginEmailMailers } from './email-code-mail.js';
 import { createPasskeyStore } from './passkey-store.js';
 import { createRecoveryRetention } from './recovery-retention.js';
 import { createEmployeeEnrollmentPolicy } from './employee-enrollment-policy.js';
 import { passkeyRoutes, passkeyToken } from './passkey-routes.js';
 import { createRolePermissions } from './role-permissions.js';
+import { createReviewProxy } from './review-proxy.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const runtime = path.join(root, 'migration-runtime');
@@ -47,6 +48,8 @@ if (publicConfig.projectId !== 'has-station') throw new Error('Unexpected Fireba
 initializeApp({ projectId: publicConfig.projectId, credential: applicationDefault() });
 const firebase = getAuth();
 const identityCache = new Map();
+// The App Store review copy (review-sandbox.js) has no Firebase key, so it can't ask whether a token was revoked.
+const reviewSandbox = process.env.HAS_REVIEW_SANDBOX === '1';
 const pbbDb = new Database(path.join(data, 'pbb.db'), { fileMustExist: true });
 pbbDb.pragma('journal_mode = WAL');
 pbbDb.pragma('busy_timeout = 5000');
@@ -64,7 +67,7 @@ async function verifyIdentity(req) {
   let cached = identityCache.get(cacheKey);
   if (!cached || cached.until < Date.now()) {
     cached=await identityFlight(cacheKey,async()=>{
-    const token = await firebase.verifyIdToken(match[1], true);
+    const token = await firebase.verifyIdToken(match[1], !reviewSandbox);
     const passwordless = token.firebase?.sign_in_provider === 'custom' && token.hasPasskeyLogin === true && /^[a-f0-9]{64}$/.test(token.hasPasskeySession || '');
     if (token.firebase?.sign_in_provider !== 'password' && !passwordless) throw new Error('Sign in required');
     cached = { until: Math.min(Date.now() + 120000, token.exp * 1000), sessionHash: passwordless ? token.hasPasskeySession : null, user: { uid: token.uid, email: token.email || '', emailVerified: token.email_verified === true, provider: passwordless ? 'passkey' : 'password', authTime: token.auth_time } };
@@ -109,6 +112,7 @@ app.use(helmet({ contentSecurityPolicy: {
     objectSrc: ["'none'"],
   },
 }, crossOriginEmbedderPolicy: false }));
+app.use(createReviewProxy());
 app.use(express.json({ limit: '12mb' }));
 const sendPasswordReset=createPasswordResetMailer({firebase,origin});
 registerPasswordReset(app,{send:sendPasswordReset,rateLimit,origin});
@@ -218,6 +222,7 @@ const options = { employees, authenticate, accountWelcome };
 // Finance is registered after the existing report service.
 const profiles = require('./has/server/employeeProfiles').registerProfiles(app, options);
 Object.assign(options, { profiles });
+{const mail=createLoginEmailMailers();require('./has/server/profileLoginEmail').registerProfileLoginEmail(app,{employees,profiles,rateLimit,directory:require('./has/server/firebaseDirectory').createFirebaseDirectory(),sendCode:mail.sendCode,sendNotice:mail.sendNotice,endSessions:async(uid,actor)=>{passkeys.revokeSessions(uid,actor);await firebase.revokeRefreshTokens(uid);}});}
 registerRecoveryReview(app,{store:recoveryStore,authenticate,profiles,employees,firebase,passkeys,readToken:passkeyToken,flush:recoveryWorker.flush});
 void recoveryWorker.flush().catch(()=>console.error('Account recovery processing is pending retry'));
 app.use(async (req,res,next)=>{

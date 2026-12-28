@@ -35,13 +35,12 @@ test('rejected checklist saves are recorded with their reason; reads are not',as
  assert.equal(db.prepare('SELECT count(*) n FROM has_pbb_rejections').get().n,2);
 });
 
-test('an unfinished checklist is kept for 2 hours',async t=>{
+test('an unsigned checklist is never deleted',async t=>{
  const {clock,call}=await setup(t);
  const created=await call('POST','/records',{role:'spotter',flightNo:'NH105',movement:'departure',gate:'134',bridge:'L2'});
- clock.now=new Date(clock.now.getTime()+90*60000);
- assert.equal((await call('GET','/records/'+created.body.id)).status,200);
- clock.now=new Date(clock.now.getTime()+31*60000);
- assert.equal((await call('GET','/records/'+created.body.id)).status,404);
+ clock.now=new Date(clock.now.getTime()+3*86400000);
+ const kept=await call('GET','/records/'+created.body.id);
+ assert.equal(kept.status,200);assert.deepEqual(kept.body.signatures,{});
 });
 
 test('a backfilled flight has no checklist PDF',async t=>{
@@ -50,4 +49,20 @@ test('a backfilled flight has no checklist PDF',async t=>{
  db.prepare('INSERT INTO has_pbb_records(id,station,account,date,flight,bridge,data) VALUES(?,?,?,?,?,?,?)').run(r.id,r.station,r.account,r.date,'NH105|departure',r.bridge,JSON.stringify(r));
  const pdf=await call('GET','/records/'+r.id+'/pdf');
  assert.equal(pdf.status,404);assert.match(pdf.body.error,/recorded by an administrator/);
+});
+
+test('a confirmed gate stays locked for everyone on that flight for 8 hours',async t=>{
+ const {clock,call}=await setup(t),start=clock.now.getTime(),locks=async()=>(await call('GET','/context')).body.gateLocks.map(g=>g.flightNo+' '+g.gate);
+ assert.equal((await call('POST','/gate',{role:'spotter',flightNo:'NH106',gate:'134'})).status,200);
+ clock.now=new Date(start+7*3600000);
+ assert.deepEqual(await locks(),['NH106 134']);
+ assert.equal((await call('POST','/gate',{role:'spotter',flightNo:'NH106',gate:'150'})).status,409);
+ // The departure can leave from another gate, so it is confirmed on its own.
+ assert.equal((await call('POST','/gate',{role:'spotter',flightNo:'NH105',gate:'150'})).status,200);
+ assert.deepEqual((await locks()).sort(),['NH105 150','NH106 134']);
+ // Clear still allows a gate change.
+ await call('POST','/gate/clear',{flightNo:'NH105'});
+ assert.equal((await call('POST','/gate',{role:'spotter',flightNo:'NH105',gate:'152'})).status,200);
+ clock.now=new Date(start+8*3600000+1000);
+ assert.deepEqual(await locks(),['NH105 152']);
 });

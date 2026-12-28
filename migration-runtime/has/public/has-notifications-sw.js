@@ -6,7 +6,7 @@ self.addEventListener('push',event=>{
  if(!payload||!['approval_required','read_sign_required','schedule_notification','schedule_announcement','hr_reminder'].includes(payload.type))return;
  const path=['/has-form','/my-approvals','/profile','/home'].includes(payload.url)?payload.url:'/home';
  event.waitUntil(self.registration.showNotification(payload.title||'HAS Station',{
-  body:payload.body||'',icon:'/assets/station-icons/has-station-fullbleed-v3-192.png',
+  body:payload.body||'',icon:'/assets/station-icons/has-station-square-v5-192.png',
   tag:[payload.type,payload.source,payload.requestId,payload.approvalStage].join(':'),
   data:{url:path}
  }));

@@ -60,11 +60,13 @@ test('today is filled only when every configured flight has its actual time', as
  assert.equal(await dayFilled({...report({}),schedule:()=>[],scope,date}),false,'no configured flight keeps importing');
 });
 
-test('MU import stops searching Gmail one hour after today is filled, and resumes the next day', async()=>{
+test('MU import searches all day by default; with restWhenFilled it stops one hour after today is filled and resumes the next day', async()=>{
  const db=new Database(':memory:');
  const day=Date.parse('2026-12-09T20:00:00Z');let at=day,values={C10:'MU583',F10:'10:02',C11:'MU586',G11:'12:30',H11:'12:41'},calls=0;
  const gmail={users:{getProfile:async()=>{calls++;return {data:{emailAddress:require('../migration-runtime/has/server/hasPbbGmail').sender}};},messages:{list:async()=>{calls++;return {data:{messages:[]}};},get:async()=>{calls++;throw Error('unexpected');}}}};
- const importer=createImporter({database:()=>db,read:()=>({values,extraRows:{}}),key:()=>'LAX/MU',template:async()=>model,live:{publish(){}},schedule:()=>pairs,getClient:()=>({gmail,userId:'me'}),now:()=>at,log:()=>{}});
+ const options={database:()=>db,read:()=>({values,extraRows:{}}),key:()=>'LAX/MU',template:async()=>model,live:{publish(){}},schedule:()=>pairs,getClient:()=>({gmail,userId:'me'}),now:()=>at,log:()=>{}};
+ const always=createImporter(options);await always.tick();at+=2*3600000;await always.tick();assert.equal(calls,4,'the default never rests');assert.equal(always.resting(),false);
+ at=day;calls=0;const importer=createImporter({...options,restWhenFilled:true});
  await importer.tick();assert.equal(calls,2,'first scan runs');
  at+=30*60000;await importer.tick();assert.equal(calls,4,'still searching within the hour');
  at+=31*60000;await importer.tick();assert.equal(calls,4,'resting after one hour');assert.equal(importer.resting(),true);
