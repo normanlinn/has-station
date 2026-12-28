@@ -1,0 +1,48 @@
+:root {
+  --navy: #021b41;
+  --brand: #12479c;
+  --muted: #566079;
+  --line: #e2e2e7;
+  --rim: #d1d1d6;
+  --tint: #e8edf7;
+  --page: #f3f4f8;
+  --danger: #b42318;
+  --control: 12px;
+  --ease: cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--page);
+  color-scheme: light;
+}
+
+body {
+  margin: 0;
+  color: var(--navy);
+  font-family: var(--font-dm-sans), var(--font-dm-sans-extended), -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+a {
+  color: inherit;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 3px solid #12479c66;
+  outline-offset: 3px;
+}
